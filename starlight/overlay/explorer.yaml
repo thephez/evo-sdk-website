@@ -75,6 +75,78 @@ operations:
           senderPrivateKeyWif: cN9spWsvaxA8taS7DFMxnk1yJD2gaF2PX1npuTpy3vuZFJdwavaw
           recipientKey: { id: 4, purpose: 2, securityLevel: 2, type: 0, data: AkZtf8rlY+XLCaDRhwu1gDRIBGF4eaFJSc8iKF8brj8n }
 
+  decryptDocumentProperty:
+    adapter: decryptDocumentProperty
+    kind: utility
+    offline: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContract, document, property, recipientPrivateKeyWif, senderKey]
+      properties:
+        dataContract: { type: object, x-widget: json, x-rows: 8, description: DataContract JSON whose document type declares encryptedFor on the property. }
+        document: { type: object, x-widget: json, x-rows: 8, description: 'Document JSON holding the ciphertext and both key-ID properties.' }
+        property: { type: string, description: The property declaring encryptedFor; dotted when nested. }
+        recipientPrivateKeyWif: { type: string, format: secret, description: The private half of the recipient DECRYPTION key (WIF). Used locally and never shown in the code preview. }
+        senderKey: { type: object, x-widget: json, description: IdentityPublicKey JSON of the writer's ENCRYPTION key. }
+    # The ciphertext is what encryptDocumentProperty returned for its own example (the IV is random,
+    # so re-encrypting gives different bytes that decrypt to the same text).
+    fixtures:
+      testnet:
+        - dataContract:
+            $formatVersion: '1'
+            id: 9nzpvjVSStUrhkEs3eNHw2JYpcNoLh1MjmqW45QiyjSa
+            ownerId: HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA
+            version: 1
+            documentSchemas:
+              note:
+                type: object
+                properties:
+                  recipientId: { type: array, byteArray: true, minItems: 32, maxItems: 32, contentMediaType: application/x.dash.dpp.identifier, position: 0 }
+                  message:
+                    type: array
+                    byteArray: true
+                    minItems: 32
+                    maxItems: 4096
+                    position: 1
+                    encryptedFor: { recipient: recipientId, recipientKey: recipientKeyIndex, senderKey: senderKeyIndex, scheme: ecdh-secp256k1-aes256-cbc }
+                  senderKeyIndex: { type: integer, minimum: 0, maximum: 4294967295, position: 2 }
+                  recipientKeyIndex: { type: integer, minimum: 0, maximum: 4294967295, position: 3 }
+                required: [recipientId, message, senderKeyIndex, recipientKeyIndex]
+                additionalProperties: false
+          document:
+            $id: HV8wAH6R4t4zR6FdyBMTxPbNuxKnZciUJgV98ra1kNHY
+            $ownerId: HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA
+            $type: note
+            $dataContractId: 9nzpvjVSStUrhkEs3eNHw2JYpcNoLh1MjmqW45QiyjSa
+            $revision: 1
+            recipientId: GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec
+            message: zzr6W3mNHfRLkJWcQnShQoOh6xRjJoyHF4ICzOvxsykgnwaM0dDZ+bM8hXjfkgCT6qareuUGgjUoEcAweCmG4A==
+            senderKeyIndex: 3
+            recipientKeyIndex: 4
+          property: message
+          recipientPrivateKeyWif: cNj3zTdrLAMQtUhdFPPVJtRY7a3TdUF38ShW5MrJkVh1CVaeuEGU
+          senderKey: { id: 3, purpose: 1, securityLevel: 2, type: 0, data: A081W9y3zAr3KO88zrlhXZBoS7Wyyl+FmrDwtwQHWHGq }
+
+  # ---- query that takes a Document instance ----
+  getDocumentContestFundToJoin:
+    adapter: documentContestFund
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, documentTypeName, ownerId, properties]
+      properties:
+        dataContractId: { type: string, format: identifier }
+        documentTypeName: { type: string }
+        ownerId: { type: string, format: identifier, description: The identity that would own the draft document. }
+        properties: { type: object, x-widget: json, description: The draft document's properties. }
+    fixtures:
+      testnet:
+        - dataContractId: GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec
+          documentTypeName: domain
+          ownerId: 5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk
+          properties: { label: fixturecoverage, parentDomainName: dash }
+
   # ---- signing state transitions: testnet only, session signer, confirm step ----
   identityCreditTransfer:
     adapter: identityCreditTransfer
@@ -89,3 +161,19 @@ operations:
       testnet:
         - recipientId: HJDxtN6FJF3U3T9TMLWCqudfJ5VRkaUrxTsRp36djXAG
           amount: '100000'
+
+  documentCreate:
+    adapter: documentCreate
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, documentTypeName, properties]
+      properties:
+        dataContractId: { type: string, format: identifier }
+        documentTypeName: { type: string }
+        properties: { type: object, x-widget: json, description: 'The document''s properties as JSON. The session signer identity becomes the owner.' }
+    fixtures:
+      testnet:
+        - dataContractId: 5kMgvQ9foEQ9TzDhz5jvbJ9Lhv5qqBpUeYEezHNEa6Ti
+          documentTypeName: note
+          properties: { message: Document created from the Evo SDK explorer }

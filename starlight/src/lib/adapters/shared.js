@@ -57,3 +57,44 @@ export function signingPreamble(network, identityId) {
     'signer.addKeyFromWif(privateKeyWif); // your key: keep it out of source control',
   ];
 }
+
+export function toDocument(sdk, json, platformVersion, label = 'document JSON') {
+  return wrap(label, () => sdk.Document.fromJSON({ $formatVersion: '0', ...json }, platformVersion));
+}
+
+const DEFAULT_SECURITY_LEVELS = ['CRITICAL', 'HIGH', 'MEDIUM'];
+
+/**
+ * Signing context for document / contract / token transitions, which name the identity key that
+ * signs. The key is the identity's enabled AUTHENTICATION key that matches the session WIF.
+ */
+export async function authenticationContext({ sdk, client, signer }, securityLevels = DEFAULT_SECURITY_LEVELS) {
+  if (!signer?.identityId) throw new Error('Signer identity ID is required');
+  const privateKey = toPrivateKey(sdk, signer.privateKeyWif, 'signer private key');
+  const identity = await client.identities.fetch(signer.identityId);
+  if (!identity) throw new Error(`Identity not found: ${signer.identityId}`);
+  const hash = privateKey.getPublicKeyHash();
+  const identityKey = identity.publicKeys.find((key) => key.purpose === 'AUTHENTICATION' && key.disabledAt == null
+    && securityLevels.includes(key.securityLevel) && key.getPublicKeyHash() === hash);
+  if (!identityKey) throw new Error(`The signer key is not an enabled ${securityLevels.join('/')} authentication key of ${signer.identityId}`);
+  const identitySigner = new sdk.IdentitySigner();
+  identitySigner.addKey(privateKey);
+  return { identity, identityKey, signer: identitySigner };
+}
+
+/** Preamble for transitions that pass `identityKey`: pick the key matching the caller's WIF. */
+export function authenticationPreamble(network, identityId, securityLevels = DEFAULT_SECURITY_LEVELS) {
+  return [
+    `const sdk = new EvoSDK({ network: '${network}', trusted: true, proofs: true });`,
+    'await sdk.connect();',
+    '',
+    `const identity = await sdk.identities.fetch(${identityId});`,
+    "if (!identity) throw new Error('Identity not found');",
+    'const privateKey = PrivateKey.fromWIF(privateKeyWif); // your key: keep it out of source control',
+    "const identityKey = identity.publicKeys.find((key) => key.purpose === 'AUTHENTICATION' && key.disabledAt == null",
+    `  && ${JSON.stringify(securityLevels)}.includes(key.securityLevel) && key.getPublicKeyHash() === privateKey.getPublicKeyHash());`,
+    "if (!identityKey) throw new Error('No matching authentication key');",
+    'const signer = new IdentitySigner();',
+    'signer.addKey(privateKey);',
+  ];
+}

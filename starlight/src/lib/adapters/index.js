@@ -9,10 +9,16 @@
 //                                                     and `signer` carries the identity id only.
 //   confirm({ inputs, network, signer })           -> [{ label, value }] rows for the confirm dialog
 //                                                     (signing adapters only)
+import decryptDocumentProperty from './decrypt-document-property.js';
+import documentContestFund from './document-contest-fund.js';
+import documentCreate from './document-create.js';
 import encryptDocumentProperty from './encrypt-document-property.js';
 import identityCreditTransfer from './identity-credit-transfer.js';
 
 export const adapters = Object.freeze({
+  decryptDocumentProperty,
+  documentContestFund,
+  documentCreate,
   encryptDocumentProperty,
   identityCreditTransfer,
 });

@@ -170,3 +170,31 @@ describe('SDK loader', () => {
     await expect(fetchBundle({ url: 'https://example.test/x.js', fetchImpl, cacheStorage: null })).rejects.toThrow(/404/);
   });
 });
+
+describe('document adapters', () => {
+  class FakeDocument { constructor(options) { Object.assign(this, options); this.id = 'doc1'; } }
+  const key = (purpose, securityLevel, hash, disabledAt) => ({ purpose, securityLevel, disabledAt, getPublicKeyHash: () => hash });
+
+  it('documentCreate signs with the authentication key that matches the session WIF', async () => {
+    const create = vi.fn(async () => undefined);
+    const identity = { publicKeys: [key('AUTHENTICATION', 'MASTER', 'h1'), key('TRANSFER', 'CRITICAL', 'h1'), key('AUTHENTICATION', 'HIGH', 'h1', 5), key('AUTHENTICATION', 'CRITICAL', 'h1')] };
+    const sdk = { Document: FakeDocument, IdentitySigner: class { addKey() {} }, PrivateKey: { fromWIF: () => ({ getPublicKeyHash: () => 'h1' }) } };
+    const client = { identities: { fetch: async () => identity }, documents: { create } };
+    const result = await adapters.documentCreate.run({ sdk, client, inputs: { dataContractId: 'c', documentTypeName: 'note', properties: { message: 'hi' } }, signer: { identityId: 'me', privateKeyWif: 'cKEY' } });
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0][0].identityKey).toBe(identity.publicKeys[3]); // not master, transfer or disabled
+    expect(create.mock.calls[0][0].document).toMatchObject({ dataContractId: 'c', ownerId: 'me', documentTypeName: 'note', properties: { message: 'hi' } });
+    expect(result.documentId).toBe('doc1');
+
+    sdk.PrivateKey.fromWIF = () => ({ getPublicKeyHash: () => 'other' });
+    await expect(adapters.documentCreate.run({ sdk, client, inputs: { dataContractId: 'c', documentTypeName: 'note', properties: {} }, signer: { identityId: 'me', privateKeyWif: 'cKEY' } })).rejects.toThrow(/not an enabled/);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('contest fund adapter reads the getter-only result', async () => {
+    const client = { documents: { contestFundToJoin: vi.fn(async () => ({ indexName: 'parentNameAndLabel', credits: 10n })) } };
+    expect(await adapters.documentContestFund.run({ sdk: { Document: FakeDocument }, client, inputs: { dataContractId: 'c', ownerId: 'o', documentTypeName: 'domain', properties: {} } })).toEqual({ indexName: 'parentNameAndLabel', credits: 10n });
+    client.documents.contestFundToJoin = async () => undefined;
+    expect(await adapters.documentContestFund.run({ sdk: { Document: FakeDocument }, client, inputs: {} })).toBeNull();
+  });
+});
