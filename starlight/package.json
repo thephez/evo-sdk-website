@@ -10,7 +10,10 @@
     "build": "yarn spec && astro build",
     "preview": "astro preview",
     "test:unit": "vitest run",
-    "test:e2e": "playwright test",
+    "test:generate": "node scripts/generate-tests.mjs",
+    "test:e2e": "playwright test --project=smoke",
+    "test:live": "playwright test --project=live",
+    "test:signing": "playwright test --project=signing",
     "ci": "yarn build && yarn test:unit && yarn test:e2e"
   },
   "dependencies": {

@@ -1,0 +1,148 @@
+---
+// Playground: edit an SDK snippet and run it in a sandboxed iframe.
+// Examples and the result formatter are read from the existing site at build time
+// (src/playground/legacy-examples.mjs), never copied. URL format: src/playground/url-state.js.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadLegacyPlayground } from '../playground/legacy-examples.mjs';
+
+const legacy = await loadLegacyPlayground();
+const specFile = path.join(process.cwd(), 'src/generated/spec.json');
+const sdk = fs.existsSync(specFile) ? JSON.parse(fs.readFileSync(specFile, 'utf8')).sdk : {};
+
+const categories = [...legacy.categories];
+for (const example of legacy.examples) if (!categories.includes(example.category)) categories.push(example.category);
+const groups = categories
+  .map((category) => ({ category, examples: legacy.examples.filter((example) => example.category === category) }))
+  .filter((group) => group.examples.length);
+
+const pageData = {
+  examples: legacy.examples,
+  defaultScript: legacy.defaultScript,
+  formatterSource: legacy.formatterSource,
+  sdkBytes: sdk.bundleBytes || 0,
+};
+// `</` would end the JSON <script> early.
+const pageDataJson = JSON.stringify(pageData).replace(/</g, '\\u003c');
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Playground',
+    description: 'Write and run Evo SDK code in your browser, against testnet or mainnet.',
+    tableOfContents: false,
+  }}
+>
+  <div class="pg" data-playground>
+    <script type="application/json" data-playground-data set:html={pageDataJson} />
+    <p class="pg-intro">
+      Code runs in an isolated sandbox in this tab. <code>import &#123; EvoSDK &#125; from '@dashevo/evo-sdk'</code>
+      resolves to the bundled SDK{sdk.version ? ` ${sdk.version}` : ''}, downloaded the first time you press Run.
+      <code>console.*</code> output appears below; an <code>export default</code> value is shown as the result.
+    </p>
+
+    <div class="pg-toolbar">
+      <label>
+        Example
+        <select data-testid="playground-example">
+          <option value="">Choose an example…</option>
+          {groups.map((group) => (
+            <optgroup label={group.category}>
+              {group.examples.map((example) => <option value={example.id} title={example.description}>{example.title}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <label>
+        Network
+        <select data-testid="playground-network">
+          <option value="testnet" selected>testnet</option>
+          <option value="mainnet">mainnet</option>
+        </select>
+      </label>
+      <span class="pg-actions">
+        <button type="button" class="pg-primary" data-testid="playground-run" disabled>Run</button>
+        <button type="button" data-testid="playground-stop" disabled>Stop</button>
+        <button type="button" data-testid="playground-share">Copy link</button>
+      </span>
+    </div>
+
+    <label class="pg-editor-label" for="pg-editor">Code <span class="pg-hint">(Ctrl/⌘+Enter runs; Esc then Tab leaves the editor)</span></label>
+    <textarea
+      id="pg-editor"
+      data-testid="playground-editor"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+      autocorrect="off"
+      wrap="off"
+      rows="18"></textarea>
+
+    <div class="pg-output-head">
+      <h2 id="pg-output-title">Output</h2>
+      <span class="pg-status" data-testid="playground-status" data-state="idle" role="status">Loading…</span>
+      <span class="pg-progress">
+        <progress data-testid="playground-sdk-progress" hidden max="1" value="0" aria-label="SDK download"></progress>
+        <span data-progress-label></span>
+      </span>
+      <button type="button" data-testid="playground-clear">Clear</button>
+    </div>
+    <div class="pg-output" data-testid="playground-output" role="log" aria-live="polite" aria-labelledby="pg-output-title" tabindex="0"></div>
+    <div data-sandbox-host></div>
+  </div>
+</StarlightPage>
+
+<script>
+  import { initPlayground } from '../playground/client.js';
+  const root = document.querySelector('[data-playground]');
+  if (root) initPlayground(root as HTMLElement);
+</script>
+
+<style is:global>
+  /* Only this page includes this stylesheet: give the editor more room than prose pages. */
+  :root { --sl-content-width: 64rem; }
+</style>
+
+<style>
+  .pg { display: flex; flex-direction: column; gap: 0.75rem; }
+  .pg > * { margin-top: 0 !important; }
+  .pg-intro { font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+  .pg-toolbar { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: end; }
+  .pg-toolbar label { display: flex; flex-direction: column; gap: 0.25rem; font-size: var(--sl-text-sm); }
+  .pg-actions { display: flex; gap: 0.5rem; margin-inline-start: auto; }
+  select, button {
+    font: inherit; font-size: var(--sl-text-sm); padding: 0.35rem 0.75rem; border-radius: 0.25rem;
+    border: 1px solid var(--sl-color-gray-5); background: var(--sl-color-black); color: var(--sl-color-white);
+  }
+  button { cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .pg-primary { background: var(--sl-color-accent); border-color: var(--sl-color-accent); color: var(--sl-color-black); font-weight: 600; }
+  .pg-editor-label { font-size: var(--sl-text-sm); font-weight: 600; }
+  .pg-hint { font-weight: 400; color: var(--sl-color-gray-3); }
+  textarea {
+    width: 100%; min-height: 18rem; resize: vertical; tab-size: 2;
+    font-family: var(--__sl-font-mono); font-size: 0.85rem; line-height: 1.5;
+    padding: 0.75rem; border: 1px solid var(--sl-color-gray-5); border-radius: 0.25rem;
+    background: var(--sl-color-gray-7, var(--sl-color-black)); color: var(--sl-color-white);
+  }
+  .pg-output-head { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+  .pg-output-head h2 { font-size: var(--sl-text-lg); margin: 0; }
+  .pg-output-head button { margin-inline-start: auto; }
+  .pg-status { font-size: var(--sl-text-sm); padding: 0.1rem 0.5rem; border-radius: 1rem; background: var(--sl-color-gray-6); }
+  .pg-status[data-state='success'] { background: var(--sl-color-green-low); color: var(--sl-color-green-high); }
+  .pg-status[data-state='error'] { background: var(--sl-color-red-low); color: var(--sl-color-red-high); }
+  .pg-status[data-state='running'], .pg-status[data-state='loading-sdk'] { background: var(--sl-color-blue-low); color: var(--sl-color-blue-high); }
+  .pg-progress { display: inline-flex; align-items: center; gap: 0.5rem; font-size: var(--sl-text-xs); }
+  .pg-output {
+    min-height: 8rem; max-height: 32rem; overflow: auto; padding: 0.75rem;
+    font-family: var(--__sl-font-mono); font-size: 0.8rem; white-space: pre-wrap; word-break: break-word;
+    border: 1px solid var(--sl-color-gray-5); border-radius: 0.25rem; background: var(--sl-color-black);
+  }
+  .pg-output :global(.pg-line + .pg-line) { border-top: 1px dashed var(--sl-color-gray-6); margin-top: 0.25rem; padding-top: 0.25rem; }
+  .pg-output :global(.pg-error) { color: var(--sl-color-red-high); }
+  .pg-output :global(.pg-warn) { color: var(--sl-color-orange-high); }
+  .pg-output :global(.pg-result) { color: var(--sl-color-green-high); }
+  .pg-output :global(.pg-info) { color: var(--sl-color-gray-3); font-style: italic; }
+  @media (max-width: 40rem) { .pg-actions { margin-inline-start: 0; } }
+</style>
