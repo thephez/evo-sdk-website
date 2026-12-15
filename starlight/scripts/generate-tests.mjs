@@ -30,6 +30,8 @@ export function buildExplorerCases(spec, { network = 'testnet' } = {}) {
   const cases = [];
   for (const operation of spec.operations) {
     if (operation.status?.runnable === 'no') continue;
+    // Generated cases never sign or broadcast; signing has its own hand-written @signing test.
+    if (operation.safety?.signs) continue;
     const fixtures = operation.fixtures?.[network];
     if (!Array.isArray(fixtures) || !fixtures.length) continue;
     fixtures.forEach((fixture, index) => {

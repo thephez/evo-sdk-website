@@ -34,7 +34,7 @@ describe.skipIf(!fs.existsSync(DEFAULT_SPEC))('generate-tests against the compil
   const cases = buildExplorerCases(spec);
 
   it('covers every runnable operation with fixtures, with a proof variant where supported', () => {
-    const eligible = spec.operations.filter((op) => op.status.runnable !== 'no' && op.fixtures?.testnet?.length);
+    const eligible = spec.operations.filter((op) => op.status.runnable !== 'no' && !op.safety?.signs && op.fixtures?.testnet?.length);
     const fixtures = eligible.reduce((n, op) => n + op.fixtures.testnet.length, 0);
     const proofFixtures = eligible.filter((op) => op.proof.supported).reduce((n, op) => n + op.fixtures.testnet.length, 0);
     expect(cases).toHaveLength(fixtures + proofFixtures);
