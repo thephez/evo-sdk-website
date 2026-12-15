@@ -127,11 +127,9 @@ operations:
       Irreversible. Permanently erase one history chunk of an already deleted document of an
       erasable type (protocol 15). The document owner must sign the first erase; any funded identity
       can sign the ones after it. Sign with an enabled AUTHENTICATION key (CRITICAL, HIGH or MEDIUM)
-      of the session identity.
-    verified: false
-    verificationNote: >-
-      Not run on testnet: needs a deleted document of an erasable document type with retained
-      history, which no fixture provides. Argument shaping is unit-tested.
+      of the session identity. The document type must set canBeErased, canBeDeleted and
+      documentsKeepHistory.
+    verified: true
     inputSchema:
       type: object
       additionalProperties: false
@@ -178,7 +176,11 @@ operations:
       Irreversible. Delete a DPNS name the session identity owns and block it from ever being
       registered again; the only way to give up a contested name (protocol 15). Sign with an
       enabled AUTHENTICATION key (CRITICAL, HIGH or MEDIUM, as the DPNS contract requires) of the owner.
-    verified: true
+    verified: false
+    verificationNote: >-
+      Not run on testnet: tombstoning is irreversible and may consume only the env file's
+      TEST_DPNS_TOMBSTONE_LABEL, which was already tombstoned (not registered) when checked on
+      2026-12-15. Argument shaping and the confirmation guard are unit-tested.
     inputSchema:
       type: object
       additionalProperties: false
