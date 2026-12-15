@@ -2480,6 +2480,16 @@ test.describe('Evo SDK Query Execution Tests', () => {
       },
       {
         category: 'decisionProposals',
+        name: 'getDecisionProposalPollId',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          // The poll ID is derived from the proposal ID, so it is fixed.
+          expect(result.trim()).toMatch(BASE58_ID);
+          expect(result.trim()).toBe('AuEq5T4s8ZEokpm1eDNn76cfKoAh9A4158sieUmbEdXS');
+        }
+      },
+      {
+        category: 'decisionProposals',
         name: 'getDecisionProposalMasternodeVote',
         hasProofSupport: false,
         validateFn: expectNoResult

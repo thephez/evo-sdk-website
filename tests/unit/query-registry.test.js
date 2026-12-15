@@ -110,3 +110,20 @@ describe('getContestedResources index bounds', () => {
     expect(fn).not.toHaveBeenCalled();
   });
 });
+
+describe('getDecisionProposalPollId', () => {
+  const proposalId = 'EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW';
+
+  it('calls decisionProposals.pollId with the proposal ID', async () => {
+    const { client, fn } = mockClient('decisionProposals.pollId');
+    await expect(callLikeForm(client, 'getDecisionProposalPollId', { proposalId })).resolves.toBe('result');
+    expect(fn).toHaveBeenCalledExactlyOnceWith(proposalId);
+  });
+
+  it('has no proof variant, so the proof toggle stays hidden and unused', async () => {
+    expect(PROOF_CAPABLE.has('getDecisionProposalPollId')).toBe(false);
+    const { client, fn } = mockClient('decisionProposals.pollId');
+    await callLikeForm(client, 'getDecisionProposalPollId', { proposalId }, true);
+    expect(fn).toHaveBeenCalledExactlyOnceWith(proposalId);
+  });
+});

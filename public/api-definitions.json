@@ -3645,6 +3645,20 @@
           ],
           "sdk_method": "decisionProposals.pollState"
         },
+        "getDecisionProposalPollId": {
+          "label": "Get Decision Proposal Poll ID",
+          "description": "Get the ID of a yes/no decision proposal's poll, as Get Vote Polls by End Date lists it.",
+          "inputs": [
+            {
+              "name": "proposalId",
+              "type": "text",
+              "label": "Proposal ID",
+              "required": true,
+              "placeholder": "EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW"
+            }
+          ],
+          "sdk_method": "decisionProposals.pollId"
+        },
         "getDecisionProposalMasternodeVote": {
           "label": "Get Masternode Decision Proposal Vote",
           "description": "Fetch a masternode's vote on a yes/no decision proposal (empty if it has not voted).",

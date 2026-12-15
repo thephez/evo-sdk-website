@@ -5502,6 +5502,33 @@
       ]
     },
     {
+      "key": "getDecisionProposalPollId",
+      "group": "queries",
+      "category": "decisionProposals",
+      "sdkMethod": "decisionProposals.pollId",
+      "label": "Get Decision Proposal Poll ID",
+      "description": "Get the ID of a yes/no decision proposal's poll, as Get Vote Polls by End Date lists it.",
+      "disabled": null,
+      "signature": "pollId(proposalId: wasm.IdentifierLike): Promise<wasm.Identifier>",
+      "parameters": [
+        {
+          "name": "proposalId",
+          "type": "wasm.IdentifierLike",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.IdentifierLike"
+          ],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<wasm.Identifier>",
+      "references": [
+        "wasm.Identifier"
+      ]
+    },
+    {
       "key": "getDecisionProposalMasternodeVote",
       "group": "queries",
       "category": "decisionProposals",
@@ -16595,6 +16622,39 @@
       "variants": [
         {
           "key": "getDecisionProposalPollState",
+          "group": "queries",
+          "category": "decisionProposals"
+        }
+      ],
+      "source": "dist/decision-proposals/facade.d.ts"
+    },
+    "decisionProposals.pollId": {
+      "sdkMethod": "decisionProposals.pollId",
+      "signature": "pollId(proposalId: wasm.IdentifierLike): Promise<wasm.Identifier>",
+      "description": "The id of a proposal's poll, as `sdk.voting.votePollsByEndDate` lists it.",
+      "parameters": [
+        {
+          "name": "proposalId",
+          "type": "wasm.IdentifierLike",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.IdentifierLike"
+          ],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<wasm.Identifier>",
+      "returnReferences": [
+        "wasm.Identifier"
+      ],
+      "references": [
+        "wasm.Identifier"
+      ],
+      "variants": [
+        {
+          "key": "getDecisionProposalPollId",
           "group": "queries",
           "category": "decisionProposals"
         }

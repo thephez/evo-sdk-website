@@ -914,6 +914,11 @@ const testData = {
           { proposalId: "EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW" }
         ]
       },
+      getDecisionProposalPollId: {
+        testnet: [
+          { proposalId: "EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW" }
+        ]
+      },
       // This masternode has not voted on the proposal: an empty result
       getDecisionProposalMasternodeVote: {
         testnet: [

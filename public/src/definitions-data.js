@@ -69,7 +69,6 @@ export const PENDING_SDK_METHODS = {
   // decisionProposals
   'decisionProposals.build': DOCUMENT_BUILDER_REASON,
   'decisionProposals.buildEdit': DOCUMENT_BUILDER_REASON,
-  'decisionProposals.pollId': NOT_YET_TRIAGED,
   // decisionProposals.multipleChoice
   'decisionProposals.multipleChoice.build': DOCUMENT_BUILDER_REASON,
   'decisionProposals.multipleChoice.buildChoice': DOCUMENT_BUILDER_REASON,

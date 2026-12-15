@@ -52,6 +52,9 @@ export const queryOperations = Object.freeze({
       orderAscending: values.orderAscending ?? undefined,
     })],
   },
+  getDecisionProposalPollId: {
+    args: values => [values.proposalId],
+  },
 });
 
 export function getQueryOperation(operationKey) {

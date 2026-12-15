@@ -903,6 +903,9 @@ def evo_example_for_query(key: str, inputs: List[dict]):
         'getDecisionProposalPollState': example(f"""
             return await sdk.decisionProposals.pollState('{SDK_COVERAGE_TEST_DATA['yes_no_proposal_id']}')
         """),
+        'getDecisionProposalPollId': example(f"""
+            return await sdk.decisionProposals.pollId('{SDK_COVERAGE_TEST_DATA['yes_no_proposal_id']}')
+        """),
         'getDecisionProposalMasternodeVote': example(f"""
             // undefined when the masternode has not voted.
             return await sdk.decisionProposals.masternodeVote(

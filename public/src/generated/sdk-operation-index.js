@@ -125,6 +125,7 @@ export const SDK_OPERATION_INDEX = Object.freeze([
   { key: "getDecisionProposalsByOwner", group: "queries", category: "decisionProposals", sdkMethod: "decisionProposals.byOwner", proofMethod: null },
   { key: "getDecisionProposals", group: "queries", category: "decisionProposals", sdkMethod: "decisionProposals.byCreatedAt", proofMethod: null },
   { key: "getDecisionProposalPollState", group: "queries", category: "decisionProposals", sdkMethod: "decisionProposals.pollState", proofMethod: null },
+  { key: "getDecisionProposalPollId", group: "queries", category: "decisionProposals", sdkMethod: "decisionProposals.pollId", proofMethod: null },
   { key: "getDecisionProposalMasternodeVote", group: "queries", category: "decisionProposals", sdkMethod: "decisionProposals.masternodeVote", proofMethod: null },
   { key: "getMultipleChoiceProposal", group: "queries", category: "decisionProposals", sdkMethod: "decisionProposals.multipleChoice.get", proofMethod: null },
   { key: "getMultipleChoiceProposalsByOwner", group: "queries", category: "decisionProposals", sdkMethod: "decisionProposals.multipleChoice.byOwner", proofMethod: null },

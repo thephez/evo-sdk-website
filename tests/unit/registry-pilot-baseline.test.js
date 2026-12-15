@@ -212,9 +212,20 @@ describe('golden: dpnsRegister code preview', () => {
 describe('golden: operation support and proof sets', () => {
   const operationKeys = categories => Object.values(categories).flatMap(category => Object.keys(category.operations || {}));
   const sorted = values => [...values].sort();
+  // Queries the pilot added after the baseline. The snapshots stay exactly as
+  // captured on master; additions are listed here and checked separately.
+  const ADDED_QUERIES = { getDecisionProposalPollId: { proof: false } };
+  const masterQueries = () => sorted(SUPPORTED_QUERIES).filter(key => !Object.hasOwn(ADDED_QUERIES, key));
 
   it('keeps SUPPORTED_QUERIES', () => {
-    expect(sorted(SUPPORTED_QUERIES)).toMatchSnapshot();
+    expect(masterQueries()).toMatchSnapshot();
+  });
+
+  it('adds only the listed queries, with their proof decision', () => {
+    for (const [key, { proof }] of Object.entries(ADDED_QUERIES)) {
+      expect(SUPPORTED_QUERIES.has(key)).toBe(true);
+      expect(hasProofSupport('queries', key)).toBe(proof);
+    }
   });
 
   it('keeps PROOF_CAPABLE', () => {
@@ -223,7 +234,7 @@ describe('golden: operation support and proof sets', () => {
 
   it('keeps the proof toggle decision for every operation the UI shows', () => {
     const shown = {
-      queries: sorted(SUPPORTED_QUERIES),
+      queries: masterQueries(),
       dpns: sorted(operationKeys(DPNS_CATEGORY_DEFINITIONS)),
       wallet: sorted(operationKeys(WALLET_CATEGORY_DEFINITIONS)),
       transitions: sorted(SUPPORTED_TRANSITIONS),
