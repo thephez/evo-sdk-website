@@ -65,6 +65,8 @@ function toNumber(value) {
   const text = String(value).trim();
   const number = Number(text);
   if (text === '' || !Number.isFinite(number)) throw new Error('expected a number');
+  // An integer beyond 2^53 would be silently rounded; refuse it rather than send a different value.
+  if (/^-?\d+$/.test(text) && !Number.isSafeInteger(number)) throw new Error('integer is too large for a number field (max 9007199254740991)');
   return number;
 }
 
@@ -80,8 +82,9 @@ function pickMember(members, value) {
   const isObject = value !== null && typeof value === 'object' && !Array.isArray(value);
   if (isObject) {
     const byDiscriminator = members.find((member) => {
-      const consts = Object.entries(member.properties || {}).filter(([, child]) => 'const' in child);
-      return consts.length > 0 && consts.every(([key, child]) => value[key] === child.const);
+      // A discriminator is a property limited to literal values: `const`, or an `enum` of literals.
+      const literals = Object.entries(member.properties || {}).filter(([, child]) => 'const' in child || Array.isArray(child.enum));
+      return literals.length > 0 && literals.every(([key, child]) => ('const' in child ? value[key] === child.const : child.enum.includes(value[key])));
     });
     return byDiscriminator || members.find((member) => member.type === 'object') || null;
   }

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { connectClient, localClient } from '../../lib/client.js';
 import { formatJson, splitProofResult } from '../../lib/codecs.js';
-import { confirmRows, executeRun, isWalletOperation, needsNetwork, prepareRun, previewCode, refusal } from '../../lib/run.js';
+import { confirmRows, executeRun, grantApproval, isWalletOperation, needsNetwork, prepareRun, previewCode, refusal } from '../../lib/run.js';
 import { buildFields, initialValues, valuesFromFixture } from '../../lib/schema.js';
 import { loadSdk } from '../../lib/sdk-loader.js';
 import { scrubSecrets, signerSession } from '../../lib/signer-session.js';
@@ -112,6 +112,7 @@ export default function Explorer({ operation, sdk }) {
   const signer = useSigner();
   const rootRef = useRef(null);
   const lastProgressPaint = useRef(0);
+  const runningRef = useRef(false);
 
   const busy = ['loading-sdk', 'connecting', 'running'].includes(status.state) || confirm !== null;
 
@@ -156,7 +157,13 @@ export default function Explorer({ operation, sdk }) {
 
   async function run(event) {
     event?.preventDefault();
-    if (busy) return;
+    // `busy` is render state and lags by a turn; the ref is the synchronous lock against re-entry.
+    if (busy || runningRef.current) return;
+    runningRef.current = true;
+    try { await runOnce(); } finally { runningRef.current = false; }
+  }
+
+  async function runOnce() {
     setError(null);
     setErrorPath(null);
     setResult(null);
@@ -177,6 +184,7 @@ export default function Explorer({ operation, sdk }) {
       return;
     }
 
+    let approval = null;
     if (signs) {
       const accepted = await askConfirm(confirmRows(operation, prepared, { network, signer: session }));
       setConfirm(null);
@@ -184,6 +192,7 @@ export default function Explorer({ operation, sdk }) {
         setStatus({ state: 'idle', message: 'Cancelled. Nothing was signed or sent.' });
         return;
       }
+      approval = grantApproval(prepared, { network, signer: session });
     }
 
     try {
@@ -211,7 +220,7 @@ export default function Explorer({ operation, sdk }) {
 
       setStatus({ state: 'running', message: signs ? 'Signing and broadcasting…' : 'Running…' });
       const started = Date.now();
-      const raw = await executeRun({ operation, prepared, sdk: loaded.module, client, network, withProof, signer: session });
+      const raw = await executeRun({ operation, prepared, sdk: loaded.module, client, network, withProof, signer: session, approval });
       setResult(splitProofResult(raw));
       setStatus({ state: 'success', message: `Done in ${((Date.now() - started) / 1000).toFixed(1)} s${online ? ` on ${network}` : ' (local, no network)'}.` });
     } catch (failure) {

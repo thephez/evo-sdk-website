@@ -49,5 +49,10 @@ export async function runExplorerCase(page, testCase) {
   const outcome = await runAndWait(root);
   expect(outcome.state, outcome.error).toBe('success');
   expect(outcome.result).not.toBe('');
+  // A proof run must actually show proof and metadata, not just any result.
+  if (testCase.proof) {
+    await expect(root.getByTestId('explorer-result')).toHaveAttribute('data-has-proof', 'true');
+    await expect(root.getByTestId('explorer-result-metadata')).not.toBeEmpty();
+  }
   return outcome;
 }

@@ -235,8 +235,9 @@ export function resolveFragment(hash, map, fallback) {
   let fragment = String(hash ?? '').replace(/^#/, '');
   try { fragment = decodeURIComponent(fragment); } catch { /* keep raw */ }
   if (!fragment) return fallback;
-  if (map[fragment]) return map[fragment];
-  for (const prefix of ['query-', 'wallet-', 'transition-']) if (map[prefix + fragment]) return map[prefix + fragment];
+  const own = (key) => (Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined);
+  if (own(fragment)) return own(fragment);
+  for (const prefix of ['query-', 'wallet-', 'transition-']) if (own(prefix + fragment)) return own(prefix + fragment);
   return fallback;
 }
 

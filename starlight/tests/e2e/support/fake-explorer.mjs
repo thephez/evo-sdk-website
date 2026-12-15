@@ -21,6 +21,7 @@ ${proof}
 <button data-testid="explorer-run">Run</button>
 <span data-testid="explorer-status" data-state="idle"></span>
 <pre data-testid="explorer-result"></pre>
+<pre data-testid="explorer-result-metadata"></pre>
 </div>
 <script>
 document.querySelector('[data-testid="explorer-run"]').addEventListener('click', () => {
@@ -34,6 +35,8 @@ document.querySelector('[data-testid="explorer-run"]').addEventListener('click',
   const proof = document.querySelector('[data-testid="explorer-proof"]');
   setTimeout(() => {
     document.querySelector('[data-testid="explorer-result"]').textContent = JSON.stringify({ values, proof: !!(proof && proof.checked), network: document.querySelector('[data-testid="explorer-network"]').value });
+    document.querySelector('[data-testid="explorer-result"]').dataset.hasProof = String(!!(proof && proof.checked));
+    document.querySelector('[data-testid="explorer-result-metadata"]').textContent = proof && proof.checked ? '{"height":1}' : '';
     status.dataset.state = 'success';
   }, 10);
 });

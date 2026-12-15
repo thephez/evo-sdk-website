@@ -33,9 +33,27 @@ export function confirmRows(operation, prepared, { network, signer }) {
   return rows.concat(prepared.adapter?.confirm?.({ inputs: prepared.inputs, network, signer: { identityId: signer.identityId.trim() } }) || []);
 }
 
-export async function executeRun({ operation, prepared, sdk, client, network, withProof, signer }) {
+// Approvals are single-use and bound to one prepared run, network and signer identity, so a
+// signing operation cannot reach the SDK unless the user accepted the confirm step for exactly it.
+const approvals = new WeakMap();
+
+/** Called only when the user accepts the confirm dialog. Returns the token executeRun requires. */
+export function grantApproval(prepared, { network, signer }) {
+  const approval = Object.freeze({});
+  approvals.set(approval, { prepared, network, identityId: signer.identityId.trim() });
+  return approval;
+}
+
+export async function executeRun({ operation, prepared, sdk, client, network, withProof, signer, approval }) {
   const blocked = refusal(operation, { network, signer });
   if (blocked) throw new Error(blocked);
+  if (operation.safety?.signs) {
+    const granted = approval && approvals.get(approval);
+    if (granted) approvals.delete(approval);
+    if (!granted || granted.prepared !== prepared || granted.network !== network || granted.identityId !== signer.identityId.trim()) {
+      throw new Error('This state transition was not confirmed. Nothing was signed or sent.');
+    }
+  }
   if (prepared.adapter) {
     const session = operation.safety?.signs ? { identityId: signer.identityId.trim(), privateKeyWif: signer.privateKeyWif.trim() } : null;
     return prepared.adapter.run({ sdk, client, inputs: prepared.inputs, network, signer: session });

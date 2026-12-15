@@ -68,6 +68,11 @@ const pageDataJson = JSON.stringify(pageData).replace(/</g, '\\u003c');
       </span>
     </div>
 
+    <p class="pg-hint" data-testid="playground-notice">
+      Code you run here can make network requests. "Copy link" puts the whole editor text in the link, so
+      never paste a private key or mnemonic you care about into the editor.
+    </p>
+
     <label class="pg-editor-label" for="pg-editor">Code <span class="pg-hint">(Ctrl/⌘+Enter runs; Esc then Tab leaves the editor)</span></label>
     <textarea
       id="pg-editor"

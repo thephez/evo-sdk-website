@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { adapterFor, adapters } from '../../src/lib/adapters/index.js';
 import { renderGeneratedCode } from '../../src/lib/code-preview.js';
 import { resolveMethod, runGenerated } from '../../src/lib/execute.js';
-import { confirmRows, prepareRun, previewCode, refusal } from '../../src/lib/run.js';
+import { confirmRows, executeRun, grantApproval, prepareRun, previewCode, refusal } from '../../src/lib/run.js';
 import { buildFields, initialValues } from '../../src/lib/schema.js';
 import { fetchBundle, readWithProgress } from '../../src/lib/sdk-loader.js';
 import { scrubSecrets, signerSession } from '../../src/lib/signer-session.js';
@@ -151,18 +151,25 @@ describe('SDK loader', () => {
       match: async (url) => store.get(url)?.clone(),
       put: async (url, response) => { store.set(url, response); },
       keys: async () => [...store.keys()].map((url) => ({ url })),
-      delete: async (request) => store.delete(request.url),
+      delete: async (request) => store.delete(typeof request === 'string' ? request : request.url),
     };
     const cacheStorage = { open: async () => cache };
     const fetchImpl = vi.fn(async () => new Response(body([new Uint8Array(5)]), { headers: { 'content-length': '5' } }));
     const first = await fetchBundle({ url: 'https://example.test/sdk/evo-sdk.module.js', version: '5.1.1', fetchImpl, cacheStorage });
     expect(first).toMatchObject({ source: 'network', bytes: 5 });
+    // Nothing is cached until the caller reports a successful import.
+    expect(store.size).toBe(0);
+    await first.store();
+    expect(store.size).toBe(1);
     expect(fetchImpl).toHaveBeenCalledWith('https://example.test/sdk/evo-sdk.module.js?v=5.1.1');
     const sources = [];
     const second = await fetchBundle({ url: 'https://example.test/sdk/evo-sdk.module.js', version: '5.1.1', fetchImpl, cacheStorage, onProgress: (progress) => sources.push(progress.source) });
     expect(second).toMatchObject({ source: 'cache', bytes: 5 });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(new Set(sources)).toEqual(new Set(['cache']));
+    // A cached copy that fails to import is evicted, so a retry goes back to the network.
+    await second.evict();
+    expect(store.size).toBe(0);
   });
 
   it('fails with the HTTP status when the bundle is missing', async () => {
@@ -196,5 +203,37 @@ describe('document adapters', () => {
     expect(await adapters.documentContestFund.run({ sdk: { Document: FakeDocument }, client, inputs: { dataContractId: 'c', ownerId: 'o', documentTypeName: 'domain', properties: {} } })).toEqual({ indexName: 'parentNameAndLabel', credits: 10n });
     client.documents.contestFundToJoin = async () => undefined;
     expect(await adapters.documentContestFund.run({ sdk: { Document: FakeDocument }, client, inputs: {} })).toBeNull();
+  });
+});
+
+describe('signing needs a confirmed, single-use approval at the execution boundary', () => {
+  const operation = { id: 'x', sdkPath: 'identities.creditTransfer', safety: { signs: true, testnetOnly: true } };
+  const signer = { identityId: 'sender', privateKeyWif: 'key' };
+  const make = () => { const calls = []; return { calls, prepared: { inputs: {}, args: [], adapter: { run: async (ctx) => { calls.push(ctx.network); return 'sent'; } } } }; };
+
+  it('refuses without an approval', async () => {
+    const { calls, prepared } = make();
+    await expect(executeRun({ operation, prepared, network: 'testnet', signer })).rejects.toThrow(/not confirmed/);
+    expect(calls).toEqual([]);
+  });
+
+  it('accepts one approval once, and only for the same run, network and signer', async () => {
+    const { calls, prepared } = make();
+    const approval = grantApproval(prepared, { network: 'testnet', signer });
+    await expect(executeRun({ operation, prepared, network: 'testnet', signer, approval })).resolves.toBe('sent');
+    await expect(executeRun({ operation, prepared, network: 'testnet', signer, approval })).rejects.toThrow(/not confirmed/);
+    const other = make();
+    const stale = grantApproval(prepared, { network: 'testnet', signer });
+    await expect(executeRun({ operation, prepared: other.prepared, network: 'testnet', signer, approval: stale })).rejects.toThrow(/not confirmed/);
+    const wrongSigner = grantApproval(prepared, { network: 'testnet', signer });
+    await expect(executeRun({ operation, prepared, network: 'testnet', signer: { ...signer, identityId: 'someone-else' }, approval: wrongSigner })).rejects.toThrow(/not confirmed/);
+    expect(calls).toEqual(['testnet']);
+  });
+
+  it('still refuses mainnet even with an approval', async () => {
+    const { calls, prepared } = make();
+    const approval = grantApproval(prepared, { network: 'mainnet', signer });
+    await expect(executeRun({ operation, prepared, network: 'mainnet', signer, approval })).rejects.toThrow(/only available on testnet/);
+    expect(calls).toEqual([]);
   });
 });

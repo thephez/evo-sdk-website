@@ -60,14 +60,17 @@ export async function fetchBundle({ url, version, expectedBytes, onProgress, fet
   }
   const chunks = await readWithProgress(response, { expectedBytes, onProgress: (progress) => onProgress?.({ ...progress, source }) });
   const blob = new Blob(chunks, { type: 'text/javascript' });
-  if (cache && source === 'network') {
+  // Stored only after the module imports (a host answering 200 with HTML must not poison the cache).
+  const store = async () => {
+    if (!cache || source !== 'network') return;
     try {
       // Drop bundles of other SDK versions, then store this one. Failing to cache is not an error.
       for (const request of await cache.keys()) if (request.url !== new URL(versionedUrl, globalThis.location?.href).href) await cache.delete(request);
       await cache.put(versionedUrl, new Response(blob, { headers: { 'content-type': 'text/javascript', 'content-length': String(blob.size) } }));
     } catch { /* quota or private mode */ }
-  }
-  return { blob, source, bytes: blob.size };
+  };
+  const evict = async () => { try { await cache?.delete(versionedUrl); } catch { /* ignore */ } };
+  return { blob, source, bytes: blob.size, store, evict };
 }
 
 /**
@@ -79,11 +82,15 @@ export function loadSdk({ url, version, expectedBytes, onProgress, importer = (h
   if (loaded?.key === key) return loaded.promise.then((result) => ({ ...result, source: 'memory', ms: 0 }));
   const started = Date.now();
   const promise = (async () => {
-    const { blob, source, bytes } = await fetchBundle({ url, version, expectedBytes, onProgress });
+    const { blob, source, bytes, store, evict } = await fetchBundle({ url, version, expectedBytes, onProgress });
     const href = URL.createObjectURL(blob);
     try {
       const module = await importer(href);
+      await store();
       return { module, source, bytes, ms: Date.now() - started };
+    } catch (error) {
+      await evict(); // a bad cached copy must not be served again on retry
+      throw error;
     } finally {
       URL.revokeObjectURL(href);
     }
