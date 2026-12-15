@@ -56,7 +56,7 @@ export async function executeRun({ operation, prepared, sdk, client, network, wi
   }
   if (prepared.adapter) {
     const session = operation.safety?.signs ? { identityId: signer.identityId.trim(), privateKeyWif: signer.privateKeyWif.trim() } : null;
-    return prepared.adapter.run({ sdk, client, inputs: prepared.inputs, network, signer: session });
+    return prepared.adapter.run({ sdk, client, inputs: prepared.inputs, network, signer: session, withProof: Boolean(withProof && operation.proof?.supported) });
   }
   return runGenerated({ sdk, client, operation, args: prepared.args, withProof });
 }
@@ -65,7 +65,7 @@ export async function executeRun({ operation, prepared, sdk, client, network, wi
 export function previewCode(operation, fields, values, { network, withProof, signerIdentityId }) {
   const inputs = encodeInputs(fields, values, operation.inputSchema, { lenient: true, redact: true });
   const adapter = adapterFor(operation);
-  if (adapter) return adapter.code({ inputs, network, signer: { identityId: signerIdentityId?.trim() || '<identityId>' } });
+  if (adapter) return adapter.code({ inputs, network, signer: { identityId: signerIdentityId?.trim() || '<identityId>' }, withProof: Boolean(withProof && operation.proof?.supported) });
   return renderGeneratedCode({ operation, args: toPositional(fields, inputs), network, withProof });
 }
 

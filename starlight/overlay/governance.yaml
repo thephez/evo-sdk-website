@@ -1,0 +1,398 @@
+# Governance family overlay: class-input queries, masternode voting and contract moderation.
+# Same format as explorer.yaml. Adapters live in src/lib/adapters/governance-*.js.
+operations:
+  # ---- read-only queries whose SDK inputs are classes / query objects (governance-queries.js) ----
+  getDocumentHistory:
+    adapter: getDocumentHistory
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, documentTypeName, documentId]
+      properties:
+        dataContractId: { type: string, format: identifier }
+        documentTypeName: { type: string }
+        documentId: { type: string, format: identifier }
+        startAtMs: { type: string, format: bigint, pattern: '^[0-9]+$', description: 'Inclusive lower time bound (epoch ms). Supply at most one selector: start at time, start at revision, exact revision, or start after.' }
+        startAtRevision: { type: string, format: bigint, pattern: '^[0-9]+$', description: Inclusive lower revision bound. }
+        revision: { type: string, format: bigint, pattern: '^[0-9]+$', description: One exact revision. }
+        startAfterTimeMs: { type: string, format: bigint, pattern: '^[0-9]+$', description: 'Exclusive cursor, time part: the timeMs of the last entry of the previous page. Needs the revision part too.' }
+        startAfterRevision: { type: string, format: bigint, pattern: '^[0-9]+$', description: 'Exclusive cursor, revision part: the revision of the last entry of the previous page.' }
+        limit: { type: number, description: Maximum entries to return. }
+    # The legacy query fixture (tests/e2e/fixtures/test-data.js) maps onto these names unchanged.
+
+  getYesNoVotePollState:
+    adapter: getYesNoVotePollState
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [votePoll]
+      properties:
+        votePoll: { type: object, x-widget: json, x-rows: 6, description: 'VotePoll JSON (a yesNoVotePoll), as returned by the proposal vote-poll queries. Built with VotePoll.fromJSON.' }
+
+  getMasternodeYesNoVote:
+    adapter: getMasternodeYesNoVote
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [proTxHash, votePoll]
+      properties:
+        proTxHash: { type: string, format: identifier, description: 'The masternode ProTxHash (hex) or its identifier.' }
+        votePoll: { type: object, x-widget: json, x-rows: 6, description: VotePoll JSON (a yesNoVotePoll). Built with VotePoll.fromJSON. }
+
+  getGroupMembers:
+    adapter: getGroupMembers
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, groupContractPosition]
+      properties:
+        dataContractId: { type: string, format: identifier }
+        groupContractPosition: { type: number, description: The group's position in the contract. }
+        memberIds: { type: array, items: { type: string, format: identifier }, description: Only these members (optional). }
+        startAtMemberId: { type: string, format: identifier, description: Pagination cursor (optional). }
+        limit: { type: number }
+    # Overlay fixture: the legacy fixture's `count` key was never read by the old form.
+    fixtures:
+      testnet:
+        - dataContractId: 49PJEnNx7ReCitzkLdkDNr4s6RScGsnNexcdSZJ1ph5N
+          groupContractPosition: 0
+          limit: 100
+
+  getIdentityGroups:
+    adapter: getIdentityGroups
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [identityId]
+      properties:
+        identityId: { type: string, format: identifier }
+        memberDataContracts: { type: array, items: { type: string, format: identifier }, description: Contracts to check membership in (optional). }
+        ownerDataContracts: { type: array, items: { type: string, format: identifier }, description: Contracts to check ownership of (optional). }
+        moderatorDataContracts: { type: array, items: { type: string, format: identifier }, description: Contracts to check moderator seats in (optional). }
+    fixtures:
+      testnet:
+        - identityId: 5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk
+
+  # ---- encrypted fields and private contact requests (governance-private.js); nothing broadcasts ----
+  getEncryptedPropertyEnvelope:
+    adapter: getEncryptedPropertyEnvelope
+    kind: utility
+    offline: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContract, document, property]
+      properties:
+        dataContract: { type: object, x-widget: json, x-rows: 8, description: DataContract JSON whose document type declares encryptedFor on the property. }
+        document: { type: object, x-widget: json, x-rows: 8, description: Document JSON holding the ciphertext and both key-ID properties. }
+        property: { type: string, description: The property declaring encryptedFor; dotted when nested. }
+    # The same public test vectors as tests/e2e/fixtures/test-data.js `sdkUtilities.encryptedFor`.
+    fixtures:
+      testnet:
+        - dataContract:
+            $formatVersion: '1'
+            id: 9nzpvjVSStUrhkEs3eNHw2JYpcNoLh1MjmqW45QiyjSa
+            ownerId: HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA
+            version: 1
+            documentSchemas:
+              note:
+                type: object
+                properties:
+                  recipientId: { type: array, byteArray: true, minItems: 32, maxItems: 32, contentMediaType: application/x.dash.dpp.identifier, position: 0 }
+                  message:
+                    type: array
+                    byteArray: true
+                    minItems: 32
+                    maxItems: 4096
+                    position: 1
+                    encryptedFor: { recipient: recipientId, recipientKey: recipientKeyIndex, senderKey: senderKeyIndex, scheme: ecdh-secp256k1-aes256-cbc }
+                  senderKeyIndex: { type: integer, minimum: 0, maximum: 4294967295, position: 2 }
+                  recipientKeyIndex: { type: integer, minimum: 0, maximum: 4294967295, position: 3 }
+                required: [recipientId, message, senderKeyIndex, recipientKeyIndex]
+                additionalProperties: false
+          document:
+            $id: HV8wAH6R4t4zR6FdyBMTxPbNuxKnZciUJgV98ra1kNHY
+            $ownerId: HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA
+            $type: note
+            $dataContractId: 9nzpvjVSStUrhkEs3eNHw2JYpcNoLh1MjmqW45QiyjSa
+            $revision: 1
+            recipientId: GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec
+            message: zzr6W3mNHfRLkJWcQnShQoOh6xRjJoyHF4ICzOvxsykgnwaM0dDZ+bM8hXjfkgCT6qareuUGgjUoEcAweCmG4A==
+            senderKeyIndex: 3
+            recipientKeyIndex: 4
+          property: message
+
+  sealPrivateContactRequest:
+    adapter: sealPrivateContactRequest
+    kind: utility
+    summary: "Seal a DashPay private contact request entry that only the recipient can open, signed with one of the sender's HIGH or CRITICAL authentication keys. Nothing is broadcast: the result is the entry bytes (appending it is paid from the shielded pool and is not supported here). Identities given as IDs are fetched from Platform; Identity JSON is used as is."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [senderIdentity, senderEncryptionKeyId, senderEncryptionPrivateKeyWif, signingPrivateKeyWif, recipientIdentity, recipientKeyId, accountReference, extendedPublicKey]
+      properties:
+        senderIdentity: { type: string, x-widget: textarea, title: Sender identity (ID or JSON), description: An identity ID (fetched) or an Identity JSON snapshot. }
+        senderEncryptionKeyId: { type: number, description: "ID of the sender's ENCRYPTION key." }
+        senderEncryptionPrivateKeyWif: { type: string, format: secret, title: Sender encryption private key (WIF), description: Private half of the sender ENCRYPTION key. Used locally; never shown in the code preview. }
+        signingPrivateKeyWif: { type: string, format: secret, title: Sender signing private key (WIF), description: "Private half of one of the sender's HIGH or CRITICAL AUTHENTICATION keys. Used locally; never shown in the code preview." }
+        recipientIdentity: { type: string, x-widget: textarea, title: Recipient identity (ID or JSON), description: An identity ID (fetched) or an Identity JSON snapshot. }
+        recipientKeyId: { type: number, description: "ID of the recipient's DECRYPTION key." }
+        accountReference: { type: number, description: DashPay account reference (u32). }
+        extendedPublicKey: { type: string, description: The 69-byte extended public key, hex or base64. }
+        accountLabel: { type: string, description: Optional account label. }
+        autoAcceptProof: { type: string, description: Optional auto-accept proof, hex or base64. }
+        shieldedAddress: { type: string, description: Optional 43-byte shielded address, hex or base64. }
+    # Synthetic identities and keys (private keys 0x33..33, 0x44..44), the public vectors of
+    # tests/e2e/fixtures/test-data.js `sdkUtilities.contactRequest`. Not funded identities.
+    fixtures:
+      testnet:
+        - senderIdentity: '{"$formatVersion":"0","id":"HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA","balance":0,"revision":0,"publicKeys":[{"$formatVersion":"0","id":0,"purpose":0,"securityLevel":0,"type":0,"readOnly":false,"data":"AjxyrdtP3wmvlPDJTX/pKjhqfnDPih2FkWOGuyU1x7Gx"},{"$formatVersion":"0","id":1,"purpose":0,"securityLevel":2,"type":0,"readOnly":false,"data":"AjxyrdtP3wmvlPDJTX/pKjhqfnDPih2FkWOGuyU1x7Gx"},{"$formatVersion":"0","id":2,"purpose":1,"securityLevel":2,"type":0,"readOnly":false,"data":"AywLfPlTJKB9BTmLJAF03Awr5ETZaxWapsf3seZoaAmR"}]}'
+          senderEncryptionKeyId: 2
+          senderEncryptionPrivateKeyWif: cPsQLM9hpajxtHEfKfSYMBEfkJ51jvgLMJWrR9tz9dFu6sWhAEFf
+          signingPrivateKeyWif: cPJEAQPn5NYgtNy9HXR1q2q6vw4EghTgjscBFFseT4UT9gbpoDY9
+          recipientIdentity: '{"$formatVersion":"0","id":"GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec","balance":0,"revision":0,"publicKeys":[{"$formatVersion":"0","id":0,"purpose":0,"securityLevel":0,"type":0,"readOnly":false,"data":"A1q0aJ5ACkoWDPAc1EcwhFpUdo34VH3N8HPZZPEJ8Yww"},{"$formatVersion":"0","id":1,"purpose":2,"securityLevel":2,"type":0,"readOnly":false,"data":"AprCAzXrOHaNIFK+HbvDyPYXhAdFjlHmtK0i8dkXWIlb"}]}'
+          recipientKeyId: 1
+          accountReference: 0
+          extendedPublicKey: '000707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707'
+          accountLabel: E2E
+
+  scanPrivateContactRequests:
+    adapter: scanPrivateContactRequests
+    kind: utility
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [startPosition]
+      properties:
+        startPosition: { type: string, format: bigint, pattern: '^[0-9]+$', description: Position in the store to read from (0 for the start). }
+        recipientIdentityId: { type: string, format: identifier, description: 'Recipient bundle (optional): identity ID, key ID and private key together, or none.' }
+        recipientKeyId: { type: number, description: "The recipient's DECRYPTION key ID." }
+        recipientPrivateKeyWif: { type: string, format: secret, description: Private half of that key (WIF). Used locally; never shown in the code preview. }
+        senderIdentityId: { type: string, format: identifier, description: 'Sender bundle (optional): identity ID, key ID and private key together, or none.' }
+        senderKeyId: { type: number, description: "The sender's ENCRYPTION key ID." }
+        senderPrivateKeyWif: { type: string, format: secret, description: Private half of that key (WIF). Used locally; never shown in the code preview. }
+    fixtures:
+      testnet:
+        - startPosition: '0'
+
+  # ---- masternode votes (governance-voting.js): signed with the masternode voting key ----
+  dpnsUsername:
+    adapter: dpnsUsername
+    summary: "Cast a vote for a contested DPNS username. Signed with the masternode's VOTING key (TRANSITION_AUTH_REQUIREMENTS: masternode ProTxHash + voting key WIF), entered in this form; the session signer is not used to sign the vote."
+    verified: false
+    verificationNote: "Needs a registered masternode voting key; none is available to this project. Tried 2026-12-15 on testnet with masternode 143dcd6a..f113 and a throwaway key: rejected with \"Public key 0 doesn't exist\" (no voter identity for that key)."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [masternodeProTxHash, votingKeyWif, contestedUsername, voteChoice]
+      properties:
+        masternodeProTxHash: { type: string, title: Masternode ProTxHash, description: 'The voting masternode''s ProTxHash (hex).' }
+        votingKeyWif: { type: string, format: secret, title: Masternode voting key (WIF), description: 'Private key of the masternode''s registered VOTING key (not an identity authentication key). Used locally to sign; never shown in the code preview.' }
+        contestedUsername: { type: string, description: "The contested label, with or without .dash. It is normalized with dpns.convertToHomographSafe." }
+        voteChoice: { type: string, enum: [abstain, lock, towardsIdentity], x-enumNames: [Abstain, Lock, Towards identity] }
+        targetIdentity: { type: string, format: identifier, description: Identity to vote for (only with Towards identity). }
+  masternodeVote:
+    adapter: masternodeVote
+    summary: "Cast a vote for contested resources as a masternode. Signed with the masternode's VOTING key (TRANSITION_AUTH_REQUIREMENTS: masternode ProTxHash + voting key WIF), entered in this form; the session signer is not used to sign the vote."
+    verified: false
+    verificationNote: "Needs a registered masternode voting key; none is available to this project. Tried 2026-12-15 on testnet with masternode 143dcd6a..f113 and a throwaway key: rejected with \"Public key 0 doesn't exist\" (no voter identity for that key)."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [masternodeProTxHash, votingKeyWif, contractId, documentTypeName, indexName, indexValues, voteChoice]
+      properties:
+        masternodeProTxHash: { type: string, title: Masternode ProTxHash, description: 'The voting masternode''s ProTxHash (hex).' }
+        votingKeyWif: { type: string, format: secret, title: Masternode voting key (WIF), description: 'Private key of the masternode''s registered VOTING key (not an identity authentication key). Used locally to sign; never shown in the code preview.' }
+        contractId: { type: string, format: identifier, title: Data contract ID, description: Contract containing the contested resource. }
+        documentTypeName: { type: string }
+        indexName: { type: string, title: Contested index name }
+        indexValues: { type: array, x-widget: json, items: {}, description: 'The contested index values as a JSON array, e.g. ["dash", "alice"]; getContestedResources lists them.' }
+        voteChoice: { type: string, enum: [abstain, lock, towardsIdentity], x-enumNames: [Abstain, Lock, Towards identity] }
+        targetIdentity: { type: string, format: identifier, description: Identity to vote for (only with Towards identity). }
+  decisionProposalVote:
+    adapter: decisionProposalVote
+    summary: "Cast a yes, no, or abstain vote on an active decision proposal. Requires protocol 15. Signed with the masternode's VOTING key (TRANSITION_AUTH_REQUIREMENTS: masternode ProTxHash + voting key WIF), entered in this form; the session signer is not used to sign the vote."
+    verified: false
+    verificationNote: "Needs a registered masternode voting key; none is available to this project. Tried 2026-12-15 on testnet with masternode 143dcd6a..f113 and a throwaway key: rejected with \"Public key 0 doesn't exist\" (no voter identity for that key)."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [masternodeProTxHash, votingKeyWif, proposalId, voteChoice]
+      properties:
+        masternodeProTxHash: { type: string, title: Masternode ProTxHash, description: 'The voting masternode''s ProTxHash (hex).' }
+        votingKeyWif: { type: string, format: secret, title: Masternode voting key (WIF), description: 'Private key of the masternode''s registered VOTING key (not an identity authentication key). Used locally to sign; never shown in the code preview.' }
+        proposalId: { type: string, format: identifier }
+        voteChoice: { type: string, enum: ['yes', 'no', abstain], x-enumNames: ['Yes', 'No', Abstain] }
+  multipleChoiceProposalVote:
+    adapter: multipleChoiceProposalVote
+    summary: "Cast a vote on an active multiple-choice proposal. Requires protocol 15. Signed with the masternode's VOTING key (TRANSITION_AUTH_REQUIREMENTS: masternode ProTxHash + voting key WIF), entered in this form; the session signer is not used to sign the vote."
+    verified: false
+    verificationNote: "Needs a registered masternode voting key; none is available to this project. Tried 2026-12-15 on testnet with masternode 143dcd6a..f113 and a throwaway key: rejected with \"Public key 0 doesn't exist\" (no voter identity for that key)."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [masternodeProTxHash, votingKeyWif, proposalId, voteChoice]
+      properties:
+        masternodeProTxHash: { type: string, title: Masternode ProTxHash, description: 'The voting masternode''s ProTxHash (hex).' }
+        votingKeyWif: { type: string, format: secret, title: Masternode voting key (WIF), description: 'Private key of the masternode''s registered VOTING key (not an identity authentication key). Used locally to sign; never shown in the code preview.' }
+        proposalId: { type: string, format: identifier }
+        voteChoice: { type: string, enum: [choice, abstain, noneOfTheChoices], x-enumNames: [A choice, Abstain, None of the choices] }
+        choiceId: { type: string, format: identifier, title: Choice document ID, description: Required when voting for a choice. }
+
+  # ---- contract moderation (governance-moderation.js): session signer, CRITICAL authentication key ----
+  banUser:
+    adapter: banUser
+    summary: "Ban a target identity on a contract that enables bans. An active suspension is removed. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: targeting itself, rejected with \"Identity ... can not moderate itself\"."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, identityId, reason]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        identityId: { type: string, format: identifier, title: Target identity ID }
+        reason: { type: object, x-widget: json, x-placeholder: '{"text": ""}', description: "ContractModerationReason JSON: text (up to 1024 UTF-8 bytes, may be empty) and optional code (0-65535), documents (up to 16 {documentTypeName, documentId}) and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when the moderation rules require it." }
+  unbanUser:
+    adapter: unbanUser
+    summary: "Remove a target identity from a contract banlist. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: rejected with \"Identity ... is not the owner or a moderator of contract ...\"."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, identityId]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        identityId: { type: string, format: identifier, title: Target identity ID }
+  suspendUser:
+    adapter: suspendUser
+    summary: "Suspend a target identity until the specified block time. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: targeting itself, rejected with \"Identity ... can not moderate itself\"."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, identityId, until, reason]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        identityId: { type: string, format: identifier, title: Target identity ID }
+        until: { type: string, format: bigint, pattern: '^[0-9]+$', title: Suspend until (epoch ms), description: Block time in epoch milliseconds when the suspension ends. }
+        reason: { type: object, x-widget: json, x-placeholder: '{"text": ""}', description: "ContractModerationReason JSON: text (up to 1024 UTF-8 bytes, may be empty) and optional code (0-65535), documents (up to 16 {documentTypeName, documentId}) and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when the moderation rules require it." }
+  unsuspendUser:
+    adapter: unsuspendUser
+    summary: "End a target identity’s suspension on the contract. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: targeting itself, rejected with \"Identity ... can not moderate itself\"."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, identityId]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        identityId: { type: string, format: identifier, title: Target identity ID }
+  warnUser:
+    adapter: warnUser
+    summary: "Add a warning for a target identity on a contract that enables warnings. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: rejected with \"Identity ... is not the owner or a moderator of contract ...\"."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, identityId, reason]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        identityId: { type: string, format: identifier, title: Target identity ID }
+        reason: { type: object, x-widget: json, x-placeholder: '{"text": ""}', description: "ContractModerationReason JSON: text (up to 1024 UTF-8 bytes, may be empty) and optional code (0-65535), documents (up to 16 {documentTypeName, documentId}) and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when the moderation rules require it." }
+  clearUserWarnings:
+    adapter: clearUserWarnings
+    summary: "Clear all warnings for the target identity on the contract. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: rejected with \"Identity ... is not the owner or a moderator of contract ...\"."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, identityId]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        identityId: { type: string, format: identifier, title: Target identity ID }
+  moderatorDeleteDocument:
+    adapter: moderatorDeleteDocument
+    summary: "Delete a document within the document type’s moderator deletion window. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: rejected with \"Identity ... is not the owner or a moderator of contract ...\"."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, documentTypeName, documentId]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        documentTypeName: { type: string }
+        documentId: { type: string, format: identifier }
+        reason: { type: object, x-widget: json, x-placeholder: '{"text": ""}', description: "ContractModerationReason JSON: text (up to 1024 UTF-8 bytes, may be empty) and optional code (0-65535), documents (up to 16 {documentTypeName, documentId}) and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when the moderation rules require it." }
+  moderatorDeleteSettledDocument:
+    adapter: moderatorDeleteSettledDocument
+    summary: "Propose a seated team action to delete a document past its moderator deletion window. The proposal counts as the first approval. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: rejected with \"Document type post ... does not let the moderators delete a settled document: it sets no moderatorAbilities.deleteSettled\"."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, documentTypeName, documentId, reason]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        documentTypeName: { type: string }
+        documentId: { type: string, format: identifier }
+        reason: { type: object, x-widget: json, x-placeholder: '{"text": "", "reasonDocumentId": "<reason document ID>"}', description: "Must include reasonDocumentId from the reason documents listed in the seated team proposal. ContractModerationReason JSON: text (up to 1024 UTF-8 bytes, may be empty) and optional code (0-65535), documents (up to 16 {documentTypeName, documentId}) and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when the moderation rules require it." }
+  moderatorApproveTeamAction:
+    adapter: moderatorApproveTeamAction
+    summary: "Approve an open moderation team action. The final required approval executes the action. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: rejected with \"No team action ... was proposed on contract ...\"."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, actionId]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        actionId: { type: string, format: identifier, title: Team action ID, description: The open team action (getContractTeamActions lists them). }
+  moderatorRestoreDocument:
+    adapter: moderatorRestoreDocument
+    summary: "Restore a document from its pre-deletion snapshot within one week of a moderator deletion that kept a removal record. Settled team deletions are permanent. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: a placeholder snapshot is refused locally (\"Invalid document snapshot: ... too small\"); a real one needs a prior moderator deletion."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, documentTypeName, documentSnapshot]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        documentTypeName: { type: string }
+        documentSnapshot: { type: string, x-widget: textarea, title: Pre-deletion snapshot (base64), description: 'Export the document before deleting it with Document.toBase64(contract, platformVersion); paste the exact bytes. The contract is fetched to decode it.' }
+  moderatorChangeDocumentFields:
+    adapter: moderatorChangeDocumentFields
+    summary: "Change top-level fields reserved for moderators by the document type. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: rejected with \"Field hidden of documents of type post ... can not be changed by moderators\"."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, documentTypeName, documentId, fields]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        documentTypeName: { type: string }
+        documentId: { type: string, format: identifier }
+        fields: { type: object, x-widget: json, title: Document fields, description: 'Moderator-reserved top-level fields keyed by name. Use null to remove a field, base58 for identifiers and base64 for binary values.' }
+        reason: { type: object, x-widget: json, x-placeholder: '{"text": ""}', description: "ContractModerationReason JSON: text (up to 1024 UTF-8 bytes, may be empty) and optional code (0-65535), documents (up to 16 {documentTypeName, documentId}) and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when the moderation rules require it." }
+  claimFees:
+    adapter: claimFees
+    summary: "Claim an eligible contract fee pot once per epoch. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: rejected with \"Identity ... is not a recipient of the owner fee pot of contract ... and can not claim it\"."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, pot]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        pot: { type: string, enum: [owner, moderators], title: Fee pot }
