@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { connectClient, localClient } from '../../lib/client.js';
 import { formatJson, splitProofResult } from '../../lib/codecs.js';
-import { confirmRows, executeRun, grantApproval, isWalletOperation, needsNetwork, prepareRun, previewCode, refusal } from '../../lib/run.js';
+import { confirmRows, executeRun, grantApproval, isWalletOperation, needsNetwork, prepareRun, previewCode, refusal, usesSessionSigner } from '../../lib/run.js';
 import { buildFields, initialValues, valuesFromFixture } from '../../lib/schema.js';
 import { loadSdk } from '../../lib/sdk-loader.js';
 import { scrubSecrets, signerSession } from '../../lib/signer-session.js';
@@ -35,7 +35,7 @@ function useSigner() {
   return signer;
 }
 
-function ConfirmDialog({ id, rows, onAccept, onCancel }) {
+function ConfirmDialog({ id, rows, sessionSigner, onAccept, onCancel }) {
   const cancelRef = useRef(null);
   useEffect(() => { cancelRef.current?.focus(); }, []);
   return (
@@ -51,7 +51,7 @@ function ConfirmDialog({ id, rows, onAccept, onCancel }) {
               </div>
             ))}
           </dl>
-          <p>Accepting signs with your session key and broadcasts to the network. This cannot be undone.</p>
+          <p>Accepting signs with {sessionSigner ? 'your session key' : 'the keys entered in the form'} and broadcasts to the network. This cannot be undone.</p>
         </div>
         <div class="explorer-actions">
           <button type="button" ref={cancelRef} data-testid="explorer-confirm-cancel" onClick={onCancel}>Cancel</button>
@@ -96,6 +96,7 @@ export default function Explorer({ operation, sdk }) {
   const fields = useMemo(() => buildFields(operation.inputSchema, operation.legacyInputs), [operation]);
   const example = operation.fixtures?.testnet?.[0] || null;
   const signs = Boolean(operation.safety?.signs);
+  const sessionSigner = usesSessionSigner(operation);
   const online = needsNetwork(operation);
 
   const [hydrated, setHydrated] = useState(false);
@@ -264,7 +265,7 @@ export default function Explorer({ operation, sdk }) {
           {example && <button type="button" data-testid="explorer-example" disabled={busy} onClick={fillExample}>Fill example</button>}
         </div>
 
-        {signs && <SignerPanel id={id} signer={signer} disabled={busy} />}
+        {sessionSigner && <SignerPanel id={id} signer={signer} disabled={busy} />}
 
         <SchemaForm fields={fields} idPrefix={id} values={values} onChange={onChange} disabled={busy} errorPath={errorPath} />
 
@@ -297,7 +298,7 @@ export default function Explorer({ operation, sdk }) {
         )}
       </form>
 
-      {confirm && <ConfirmDialog id={id} rows={confirm.rows} onAccept={() => confirm.resolve(true)} onCancel={() => confirm.resolve(false)} />}
+      {confirm && <ConfirmDialog id={id} rows={confirm.rows} sessionSigner={sessionSigner} onAccept={() => confirm.resolve(true)} onCancel={() => confirm.resolve(false)} />}
 
       {error !== null && (
         <section class="explorer-pane explorer-pane-error" aria-label="Error">
