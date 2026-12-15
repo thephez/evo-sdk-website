@@ -87,6 +87,7 @@ describe('dpnsRegister call description', () => {
 
   it.each([
     ['without a contest fund', { label: 'alice', contestFund: '' }],
+    ['with contestFund left undeclared', { label: 'alice' }],
     ['with a contest fund above 2^53', { label: 'alice', contestFund: '9007199254740993' }],
     ['with a zero contest fund', { label: 'bob', contestFund: '0' }],
   ])('executes, previews and documents the same SDK call %s', async (_, formValues) => {

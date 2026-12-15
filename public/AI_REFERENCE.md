@@ -4308,7 +4308,7 @@ Returns:
 
 Example:
 ```javascript
-const maxContestFund = contestFund == null || contestFund === "" ? undefined : BigInt(contestFund);
+const maxContestFund = typeof contestFund === 'undefined' || contestFund === null || contestFund === '' ? undefined : BigInt(contestFund);
 await sdk.dpns.registerName({ label, identity, identityKey, signer, contestFund: maxContestFund });
 ```
 

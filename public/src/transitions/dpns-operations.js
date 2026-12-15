@@ -18,7 +18,9 @@ export const registerNameCall = Object.freeze({
       name: 'contestFund',
       value: values => (hasValue(values.contestFund) ? unsignedBigInt(values.contestFund, 'Contest fund') : undefined),
       code: 'maxContestFund',
-      prelude: 'const maxContestFund = contestFund == null || contestFund === "" ? undefined : BigInt(contestFund);',
+      // typeof: contestFund is optional, so the docs example must not throw
+      // a ReferenceError when the reader leaves it undeclared.
+      prelude: "const maxContestFund = typeof contestFund === 'undefined' || contestFund === null || contestFund === '' ? undefined : BigInt(contestFund);",
     },
   ],
 });

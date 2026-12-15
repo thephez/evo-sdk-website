@@ -184,7 +184,9 @@ describe('golden: dpnsRegister code preview', () => {
       'const signer = new IdentitySigner();',
       'signer.addKey(privateKey);',
       '',
-      'const maxContestFund = contestFund == null || contestFund === "" ? undefined : BigInt(contestFund);',
+      // Changed after the master baseline (review finding): typeof guard so an
+      // undeclared optional contestFund no longer throws a ReferenceError.
+      "const maxContestFund = typeof contestFund === 'undefined' || contestFund === null || contestFund === '' ? undefined : BigInt(contestFund);",
       'await sdk.dpns.registerName({ label, identity, identityKey, signer, contestFund: maxContestFund });',
     ].join('\n'));
   });
@@ -203,7 +205,9 @@ describe('golden: dpnsRegister code preview', () => {
       'const signer = new IdentitySigner();',
       'signer.addKey(privateKey);',
       '',
-      'const maxContestFund = contestFund == null || contestFund === "" ? undefined : BigInt(contestFund);',
+      // Changed after the master baseline (review finding): typeof guard so an
+      // undeclared optional contestFund no longer throws a ReferenceError.
+      "const maxContestFund = typeof contestFund === 'undefined' || contestFund === null || contestFund === '' ? undefined : BigInt(contestFund);",
       'await sdk.dpns.registerName({ label, identity, identityKey, signer, contestFund: maxContestFund });',
     ].join('\n'));
   });
