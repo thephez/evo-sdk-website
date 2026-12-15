@@ -7,9 +7,11 @@
 // key; the MASTER key comes from TEST_SDK_TRANSITION_FIXTURES.identityUpdate.privateKey. Platform
 // addresses and the new identity's key are fresh throwaway keys generated here with the SDK.
 //
-// Each run spends credits: ~0.001 DASH moves from the identity to a fresh Platform address (most
-// returns through addressTopUpIdentity), 1,190,000 credits are withdrawn to L1 twice (identity and
-// address), one key is added to the identity and one new identity is created.
+// Each run spends credits: 0.005 DASH moves from the identity to a fresh Platform address and most
+// of it comes back (addressTopUpIdentity, and an afterAll that returns what the address has left,
+// also after a failure); 1,190,000 credits are withdrawn to L1 twice (identity and address), one
+// key is added to the identity, one new identity is created with 30,000,000 credits, and each
+// address transition pays a fee of about 3,000,000 credits.
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test, expect } from '@playwright/test';
@@ -72,6 +74,8 @@ async function sign(page, id, inputs, { signer, confirmText = [], keys = [] } = 
   expect(await keyLeaks(page, root, allKeys)).toEqual([]);
   const text = await root.getByTestId('explorer-result').innerText();
   for (const key of allKeys) expect(text.includes(key)).toBe(false);
+  // The result holds no key (checked above): record it so a run's broadcasts can be audited.
+  test.info().annotations.push({ type: `${id} result`, description: text.replace(/\s+/g, ' ') });
   return JSON.parse(text);
 }
 
@@ -112,32 +116,36 @@ test('identityCreditWithdrawal withdraws the minimum to L1 with the TRANSFER key
   expect(BigInt(result.remainingBalance)).toBeGreaterThan(0n);
 });
 
-// identity -> fresh address A -> fresh address B -> back to the identity; then A withdraws to L1
-// and funds a new identity.
+// identity -> fresh address A -> fresh address B -> back to the identity; then A withdraws to L1,
+// funds a new identity and returns the rest. Platform checks that an input address keeps enough
+// after the amount to cover its fee estimate (about 13,500,000 credits for a top-up, 400,500,000
+// for a withdrawal; the fee actually charged is about 3,000,000), so A starts with 500,000,000.
 test.describe.serial('platform addresses @signing', () => {
   let a;
   let b;
 
   test('addressTransferFromIdentity funds a fresh Platform address @signing', async ({ page }) => {
     requireEnv([identityId, 'TEST_IDENTITY_ID'], [transferKey, 'TEST_PRIVATE_KEY_TRANSFER']);
-    a = await freshKey();
-    const result = await sign(page, 'addressTransferFromIdentity', { recipientAddress: a.address, amount: '100000000' },
-      { signer: { identityId, wif: transferKey }, confirmText: [a.address, '100000000 credits'] });
+    const fresh = await freshKey();
+    const result = await sign(page, 'addressTransferFromIdentity', { recipientAddress: fresh.address, amount: '500000000' },
+      { signer: { identityId, wif: transferKey }, confirmText: [fresh.address, '500000000 credits'] });
+    a = fresh;
     expect(BigInt(result.addressInfos[a.address]?.balance ?? 0)).toBeGreaterThan(0n);
   });
 
   test('addressTransfer moves credits between Platform addresses with the address key @signing', async ({ page }) => {
     test.skip(!a, 'needs the address funded by the previous test');
-    b = await freshKey();
-    const result = await sign(page, 'addressTransfer', { senderAddress: a.address, addressPrivateKeyWif: a.wif, recipientAddress: b.address, amount: '30000000' },
-      { keys: [a.wif], confirmText: [a.address, b.address, '30000000 credits'] });
+    const fresh = await freshKey();
+    const result = await sign(page, 'addressTransfer', { senderAddress: a.address, addressPrivateKeyWif: a.wif, recipientAddress: fresh.address, amount: '30000000' },
+      { keys: [a.wif], confirmText: [a.address, fresh.address, '30000000 credits'] });
+    b = fresh;
     expect(BigInt(result.addressInfos[b.address]?.balance ?? 0)).toBeGreaterThan(0n);
   });
 
   test('addressTopUpIdentity returns credits to the identity @signing', async ({ page }) => {
     test.skip(!b, 'needs the address funded by the previous test');
-    const result = await sign(page, 'addressTopUpIdentity', { identityId, addressPrivateKeyWif: b.wif, amount: '20000000' },
-      { keys: [b.wif], confirmText: [identityId, '20000000 credits'] });
+    const result = await sign(page, 'addressTopUpIdentity', { identityId, addressPrivateKeyWif: b.wif, amount: '10000000' },
+      { keys: [b.wif], confirmText: [identityId, '10000000 credits'] });
     expect(result.identityId).toBe(identityId);
     expect(BigInt(result.newBalance)).toBeGreaterThan(0n);
   });
@@ -152,8 +160,25 @@ test.describe.serial('platform addresses @signing', () => {
   test('addressCreateIdentity creates an identity from a Platform address @signing', async ({ page }) => {
     test.skip(!a, 'needs the address funded by the first test');
     const owner = await freshKey();
-    const result = await sign(page, 'addressCreateIdentity', { addressPrivateKeyWif: a.wif, amount: '20000000', identityPrivateKeyWif: owner.wif },
-      { keys: [a.wif, owner.wif], confirmText: ['20000000 credits'] });
+    const result = await sign(page, 'addressCreateIdentity', { addressPrivateKeyWif: a.wif, amount: '30000000', identityPrivateKeyWif: owner.wif },
+      { keys: [a.wif, owner.wif], confirmText: ['30000000 credits'] });
     expect(result.identityId).toMatch(/^[1-9A-HJ-NP-Za-km-z]{42,44}$/);
+  });
+
+  // Runs after success or failure, so a broken step does not strand the throwaway address's credits.
+  test.afterAll(async ({ browser }, testInfo) => {
+    if (!a) return;
+    const module = await sdk();
+    const client = new module.EvoSDK({ network: 'testnet', trusted: true });
+    await client.connect();
+    const balance = BigInt((await client.addresses.get(a.address))?.balance ?? 0);
+    const headroom = 20000000n;
+    if (balance <= headroom * 2n) return;
+    const page = await browser.newPage({ baseURL: testInfo.project.use.baseURL });
+    try {
+      await sign(page, 'addressTopUpIdentity', { identityId, addressPrivateKeyWif: a.wif, amount: String(balance - headroom) }, { keys: [a.wif] });
+    } finally {
+      await page.close();
+    }
   });
 });
