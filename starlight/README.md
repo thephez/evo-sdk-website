@@ -25,7 +25,7 @@ Node >= 22.23.4 (required by Astro 7; the spec compiler also uses `module.regist
 | `src/pages/reference/` | One reference page per operation, rendered from the spec | hand-written template |
 | `src/components/explorer/` | Explorer island (Preact): generated form, codecs, SDK loader, adapters | hand-written |
 | `src/pages/playground.astro` | Playground | hand-written |
-| `public/docs.html` | Forwards old `docs.html#operation` links | hand-written |
+| `src/pages/docs.html.ts` | Forwards old `docs.html#operation` links (map generated from the spec) | hand-written endpoint |
 | `tests/` | Unit tests and Playwright tests generated from spec fixtures | hand-written generator |
 
 ## Spec entry (`operations[]`)

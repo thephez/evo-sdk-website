@@ -134,7 +134,12 @@ export async function compileSpec() {
       byMethod.set(sdkPath, entry);
     }
   }
-  const coverage = [...surfaceMethods].sort().map((sdkPath) => ({ sdkPath, documented: byMethod.has(sdkPath), ...(byMethod.get(sdkPath) || { operations: [], runnable: false, tested: false }) }));
+  // Reasons for methods with no operation are reused from the existing site's pending list.
+  const { PENDING_SDK_METHODS = {} } = await import(pathToFileURL(path.join(REPO, 'public/src/definitions-data.js')).href);
+  const coverage = [...surfaceMethods].sort().map((sdkPath) => ({
+    sdkPath, documented: byMethod.has(sdkPath), ...(byMethod.get(sdkPath) || { operations: [], runnable: false, tested: false }),
+    ...(!byMethod.has(sdkPath) && PENDING_SDK_METHODS[sdkPath] ? { reason: PENDING_SDK_METHODS[sdkPath] } : {}),
+  }));
 
   return {
     schemaVersion: SPEC_SCHEMA_VERSION,
