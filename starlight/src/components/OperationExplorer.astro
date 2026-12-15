@@ -1,8 +1,48 @@
 ---
 // Stable seam between the generated reference page and the explorer island.
 // Props: { operation } — one entry of src/generated/spec.json `operations`.
+//
+// The island is hydrated when the browser is idle and loads nothing else: the 15 MB SDK is only
+// fetched on the first Run (src/lib/sdk-loader.js). Operations that cannot run render a static
+// note and ship no JavaScript at all.
+import spec from '../generated/spec.json';
+import Explorer from './explorer/Explorer.jsx';
+
 const { operation } = Astro.props;
+const runnable = operation.status?.runnable !== 'no';
+// Only what the island needs: the full entry also carries declarations and type references.
+const island = runnable && {
+  id: operation.id,
+  kind: operation.kind,
+  label: operation.label,
+  sdkPath: operation.sdkPath,
+  proof: operation.proof,
+  inputSchema: operation.inputSchema,
+  legacyInputs: operation.legacyInputs,
+  status: operation.status,
+  safety: operation.safety,
+  fixtures: operation.fixtures,
+  overlay: operation.overlay ? { adapter: operation.overlay.adapter } : null,
+};
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+const sdk = { version: spec.sdk.version, url: `${base}${spec.sdk.bundle}`, bytes: spec.sdk.bundleBytes || 0 };
 ---
-<div data-testid="explorer" data-operation={operation.id}>
-  <p>Explorer island not built yet for <code>{operation.sdkPath}</code>.</p>
-</div>
+{runnable ? (
+  <Explorer client:idle operation={island} sdk={sdk} />
+) : (
+  <div class="explorer explorer-docs-only" data-testid="explorer" data-operation={operation.id} data-runnable="no">
+    <p data-testid="explorer-docs-only">
+      <strong>Documentation only:</strong>{' '}{operation.status?.reason || 'this operation cannot be run from the browser yet.'}
+    </p>
+  </div>
+)}
+
+<style>
+  .explorer-docs-only {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--sl-color-gray-6);
+  }
+  .explorer-docs-only p { margin: 0; }
+</style>

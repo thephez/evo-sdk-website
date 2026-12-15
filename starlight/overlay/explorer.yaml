@@ -1,0 +1,91 @@
+# Explorer overlay: what the SDK declarations cannot say about running an operation in a browser.
+#
+#   adapter      name of a reviewed adapter in src/lib/adapters/ (registered in adapters/index.js).
+#                Sets status.runnable = adapter. Required for anything that signs or that takes
+#                SDK classes a form cannot build.
+#   inputSchema  the adapter's own form (JSON Schema subset, see src/lib/schema.js). Replaces the
+#                declaration-derived schema, whose opaque class inputs a form cannot fill.
+#                Extra keywords: `x-widget: json | textarea`, `format: secret`, `x-placeholder`.
+#   offline      true when the operation runs in the local wasm runtime: no client connect.
+#   kind         utility for local helpers that are filed under queries in api-definitions.json.
+#   fixtures     example inputs keyed by form path, used by the "Fill example" button and tests.
+operations:
+  # ---- local helpers the generated form can already run; only the "no network" fact is added ----
+  dpnsConvertToHomographSafe: { offline: true }
+  dpnsIsValidUsername: { offline: true }
+  dpnsIsContestedUsername: { offline: true }
+  calculateTokenId: { offline: true }
+
+  # ---- local utility through an adapter ----
+  encryptDocumentProperty:
+    adapter: encryptDocumentProperty
+    kind: utility
+    offline: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContract, documentTypeName, property, plaintext, senderKey, senderPrivateKeyWif, recipientKey]
+      properties:
+        dataContract:
+          type: object
+          x-widget: json
+          x-rows: 8
+          description: DataContract JSON whose document type declares encryptedFor on the property.
+        documentTypeName: { type: string }
+        property: { type: string, description: The property declaring encryptedFor; dotted when nested. }
+        plaintext: { type: string, x-widget: textarea, description: The message. Encoded as UTF-8; whitespace is kept. }
+        senderKey:
+          type: object
+          x-widget: json
+          description: IdentityPublicKey JSON of the writer's ENCRYPTION key.
+        senderPrivateKeyWif: { type: string, format: secret, description: The private half of the sender key (WIF). Used locally and never shown in the code preview. }
+        recipientKey:
+          type: object
+          x-widget: json
+          description: IdentityPublicKey JSON of the recipient's DECRYPTION key.
+    # Synthetic keys (private keys 0x11..11 and 0x22..22), the same public test vectors as
+    # tests/e2e/fixtures/test-data.js `sdkUtilities.encryptedFor`. Not a funded identity.
+    fixtures:
+      testnet:
+        - dataContract:
+            $formatVersion: '1'
+            id: 9nzpvjVSStUrhkEs3eNHw2JYpcNoLh1MjmqW45QiyjSa
+            ownerId: HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA
+            version: 1
+            documentSchemas:
+              note:
+                type: object
+                properties:
+                  recipientId: { type: array, byteArray: true, minItems: 32, maxItems: 32, contentMediaType: application/x.dash.dpp.identifier, position: 0 }
+                  message:
+                    type: array
+                    byteArray: true
+                    minItems: 32
+                    maxItems: 4096
+                    position: 1
+                    encryptedFor: { recipient: recipientId, recipientKey: recipientKeyIndex, senderKey: senderKeyIndex, scheme: ecdh-secp256k1-aes256-cbc }
+                  senderKeyIndex: { type: integer, minimum: 0, maximum: 4294967295, position: 2 }
+                  recipientKeyIndex: { type: integer, minimum: 0, maximum: 4294967295, position: 3 }
+                required: [recipientId, message, senderKeyIndex, recipientKeyIndex]
+                additionalProperties: false
+          documentTypeName: note
+          property: message
+          plaintext: '  Grüße from the e2e round trip  '
+          senderKey: { id: 3, purpose: 1, securityLevel: 2, type: 0, data: A081W9y3zAr3KO88zrlhXZBoS7Wyyl+FmrDwtwQHWHGq }
+          senderPrivateKeyWif: cN9spWsvaxA8taS7DFMxnk1yJD2gaF2PX1npuTpy3vuZFJdwavaw
+          recipientKey: { id: 4, purpose: 2, securityLevel: 2, type: 0, data: AkZtf8rlY+XLCaDRhwu1gDRIBGF4eaFJSc8iKF8brj8n }
+
+  # ---- signing state transitions: testnet only, session signer, confirm step ----
+  identityCreditTransfer:
+    adapter: identityCreditTransfer
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [recipientId, amount]
+      properties:
+        recipientId: { type: string, format: identifier, description: The identity that receives the credits. }
+        amount: { type: string, format: bigint, pattern: '^[0-9]+$', description: 'Credits to transfer (1 DASH = 100,000,000,000 credits).' }
+    fixtures:
+      testnet:
+        - recipientId: HJDxtN6FJF3U3T9TMLWCqudfJ5VRkaUrxTsRp36djXAG
+          amount: '100000'
