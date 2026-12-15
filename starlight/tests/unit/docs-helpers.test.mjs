@@ -82,7 +82,8 @@ describe('call snippets', () => {
   it('lists SDK objects to build and uses bigint placeholders', () => {
     const code = callSnippet(op('tokenTransfer'));
     expect(code).toContain('// const signer = ...; // IdentitySigner');
-    expect(code).toMatch(/amount: 0n/);
+    // A bigint literal: the 0n placeholder, or the example amount once the operation has a fixture.
+    expect(code).toMatch(/amount: \d+n/);
     expect(code).toMatch(/^\s+signer,$/m);
   });
 

@@ -14,8 +14,8 @@ operations:
   tokenTransfer:
     adapter: tokenTransfer
     summary: Transfer tokens from the signer identity to another identity. Sign with the sender's CRITICAL authentication key.
-    verified: false
-    verificationNote: Not run yet.
+    verified: true
+    verificationNote: '2026-12-15: sent 1 token of the fixture token to HJDxtN6FJF3U3T9TMLWCqudfJ5VRkaUrxTsRp36djXAG through the explorer on testnet; confirmed at block 798699.'
     inputSchema:
       type: object
       additionalProperties: false
@@ -38,7 +38,7 @@ operations:
     adapter: tokenMint
     summary: Mint new tokens. The signer must be allowed to mint by the token's manual minting rules (usually the contract owner). Sign with its CRITICAL authentication key.
     verified: false
-    verificationNote: Not run yet.
+    verificationNote: 'Not verified: the test identity is not the owner of any token contract, and the fixture token allows only its contract owner to do this. Run through the explorer on testnet 2026-12-15 as a non-owner: signed, broadcast, and rejected by Platform with "not authorized to perform action: mint ... Authorized action takers: ContractOwner".'
     inputSchema:
       type: object
       additionalProperties: false
@@ -60,7 +60,7 @@ operations:
     adapter: tokenBurn
     summary: Burn (permanently destroy) tokens from the signer identity's balance. The signer must be allowed to burn by the token's manual burning rules. Sign with its CRITICAL authentication key.
     verified: false
-    verificationNote: Not run yet.
+    verificationNote: 'Not verified: the test identity is not the owner of any token contract, and the fixture token allows only its contract owner to do this. Run as a non-owner 2026-12-15: signed, broadcast, and rejected by Platform with "not authorized to perform action: burn".'
     inputSchema:
       type: object
       additionalProperties: false
@@ -81,7 +81,7 @@ operations:
     adapter: tokenFreeze
     summary: Freeze an identity's balance of a token. The signer must be allowed to freeze by the token's freeze rules. Sign with its CRITICAL authentication key.
     verified: false
-    verificationNote: Not run yet.
+    verificationNote: 'Not verified: the test identity is not the owner of any token contract, and the fixture token allows only its contract owner to do this. Run as a non-owner 2026-12-15: signed, broadcast, and rejected by Platform with "not authorized to perform action: freeze".'
     inputSchema:
       type: object
       additionalProperties: false
@@ -102,7 +102,7 @@ operations:
     adapter: tokenUnfreeze
     summary: Unfreeze an identity's balance of a token. The signer must be allowed to unfreeze by the token's unfreeze rules. Sign with its CRITICAL authentication key.
     verified: false
-    verificationNote: Not run yet.
+    verificationNote: 'Not verified: the test identity is not the owner of any token contract, and the fixture token allows only its contract owner to do this. Run as a non-owner 2026-12-15: signed, broadcast, and rejected by Platform with "not authorized to perform action: unfreeze".'
     inputSchema:
       type: object
       additionalProperties: false
@@ -123,7 +123,7 @@ operations:
     adapter: tokenDestroyFrozen
     summary: Destroy all tokens held by a frozen identity. Irreversible. The signer must be allowed to by the token's destroy-frozen-funds rules. Sign with its CRITICAL authentication key.
     verified: false
-    verificationNote: Not run yet.
+    verificationNote: 'Not verified: the test identity is not the owner of any token contract, and the fixture token allows only its contract owner to do this. Run as a non-owner 2026-12-15: signed, broadcast, and rejected by Platform with "account is not frozen for token".'
     inputSchema:
       type: object
       additionalProperties: false
@@ -144,7 +144,7 @@ operations:
     adapter: tokenSetPriceForDirectPurchase
     summary: Set, change or remove the single price for direct purchases of a token. The signer must be allowed to by the token's direct purchase pricing rules. Sign with its CRITICAL authentication key.
     verified: false
-    verificationNote: Not run yet.
+    verificationNote: 'Not verified: the test identity is not the owner of any token contract, and the fixture token allows only its contract owner to do this. Run as a non-owner 2026-12-15: signed, broadcast, and rejected by Platform with "not authorized to perform action: change_price_for_direct_purchase". Removing a price (empty input) was only unit-tested.'
     inputSchema:
       type: object
       additionalProperties: false
@@ -164,8 +164,8 @@ operations:
   tokenDirectPurchase:
     adapter: tokenDirectPurchase
     summary: Buy tokens at the price the token has set for direct purchase, paid in credits by the signer identity. Sign with the buyer's CRITICAL authentication key.
-    verified: false
-    verificationNote: Not run yet.
+    verified: true
+    verificationNote: '2026-12-15: bought 1 token of the fixture token for 10 credits through the explorer on testnet; confirmed at block 798697.'
     inputSchema:
       type: object
       additionalProperties: false
@@ -186,7 +186,7 @@ operations:
     adapter: tokenClaim
     summary: Claim the tokens the signer identity is owed from a token distribution. Sign with its CRITICAL authentication key.
     verified: false
-    verificationNote: Not run yet.
+    verificationNote: 'Not verified: the test identity is not a claimant of any distribution. Run 2026-12-15 against the fixture token: the SDK refused before broadcasting with "not a valid claimant for this distribution type" (the claimant is the contract owner).'
     inputSchema:
       type: object
       additionalProperties: false
@@ -207,7 +207,7 @@ operations:
     adapter: tokenEmergencyAction
     summary: Pause or resume every transfer of a token. The signer must be allowed to by the token's emergency action rules. Sign with its CRITICAL authentication key.
     verified: false
-    verificationNote: Not run yet.
+    verificationNote: 'Not verified: the test identity is not the owner of any token contract, and the fixture token allows only its contract owner to do this. Run as a non-owner 2026-12-15 with action resume: signed, broadcast, and rejected by Platform with "not authorized to perform action: emergency action".'
     inputSchema:
       type: object
       additionalProperties: false
@@ -228,7 +228,7 @@ operations:
     adapter: tokenConfigUpdate
     summary: Update a token's maximum supply or whether minting can choose a destination. Sign with the authorized identity's CRITICAL authentication key. The SDK supports more configuration changes than this form.
     verified: false
-    verificationNote: Not run yet.
+    verificationNote: 'Not verified: the test identity is not the owner of any token contract, and the fixture token allows only its contract owner to do this. Run as a non-owner 2026-12-15 (max supply): signed, broadcast, and rejected by Platform with "not authorized to perform action: config_update". The minting-destination change was only unit-tested.'
     inputSchema:
       type: object
       additionalProperties: false
