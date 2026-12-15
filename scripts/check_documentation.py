@@ -11,13 +11,20 @@ import json
 import re
 import subprocess
 import hashlib
+from html import escape
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PUBLIC_DIR = REPO_ROOT / 'public'
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from generate_docs import OPERATION_INDEX_FILE, render_operation_index_module  # noqa: E402
+from generate_docs import (  # noqa: E402
+    OPERATION_INDEX_FILE,
+    format_ai_example_block,
+    load_transition_operation_examples,
+    render_operation_index_module,
+    run_sdk_type_extractor,
+)
 
 
 def main():
@@ -58,13 +65,12 @@ def main():
                         f"installed SDK is {sdk_package.get('version')}"
                     )
 
-            extractor = REPO_ROOT / 'scripts' / 'extract_sdk_types.mjs'
-            extracted = subprocess.run(
-                ['node', str(extractor), '--api', str(api_file)],
-                cwd=REPO_ROOT,
-                capture_output=True,
-                text=True,
-            )
+            try:
+                _, derived_sdk_examples = load_transition_operation_examples()
+            except Exception as e:
+                errors.append(f'ERROR: Rendering transition examples failed: {e}')
+                derived_sdk_examples = {}
+            extracted = run_sdk_type_extractor(api_file, derived_sdk_examples)
             if extracted.returncode != 0:
                 errors.append(f'ERROR: SDK return type extraction failed: {extracted.stderr.strip()}')
                 metadata = None
@@ -94,6 +100,13 @@ def main():
 
                 docs_text = docs_file.read_text(encoding='utf-8')
                 ai_text = ai_file.read_text(encoding='utf-8')
+                # Call-description examples live in code, not api-definitions.json,
+                # so the content hashes cannot see them change: compare directly.
+                for key, example_code in sorted(derived_sdk_examples.items()):
+                    if format_ai_example_block(example_code, key) not in ai_text:
+                        errors.append(f'ERROR: AI_REFERENCE.md example for {key} differs from its call description; run yarn generate')
+                    if any(escape(line, quote=False) not in docs_text for line in example_code.splitlines()):
+                        errors.append(f'ERROR: docs.html example for {key} differs from its call description; run yarn generate')
                 if docs_text.count('<div class="returns">') != expected_operations:
                     errors.append(
                         f'ERROR: docs.html must contain return blocks for all {expected_operations} operations'

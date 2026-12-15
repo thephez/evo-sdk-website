@@ -4289,7 +4289,8 @@ Returns:
 
 Example:
 ```javascript
-const result = await sdk.dpns.registerName({ label, identity, identityKey, signer });
+const maxContestFund = contestFund == null || contestFund === "" ? undefined : BigInt(contestFund);
+await sdk.dpns.registerName({ label, identity, identityKey, signer, contestFund: maxContestFund });
 ```
 
 **Document Erase** - `documents.erase`

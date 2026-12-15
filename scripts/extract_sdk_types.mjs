@@ -24,17 +24,22 @@ function fail(message) { throw new Error(message); }
 function readJson(file) { return JSON.parse(fs.readFileSync(file, 'utf8')); }
 function anchorFor(name) { return `type-${name.replace(/^wasm\./, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`; }
 
-export function documentedMethods(api) {
+// derivedExamples: sdk_example strings derived from call descriptions
+// (public/src/transitions/call-description.js), keyed by operation key. They
+// are validated like hand-written ones; an operation may not have both.
+export function documentedMethods(api, derivedExamples = {}) {
   const result = [];
   for (const groupName of ['queries', 'transitions']) {
     for (const [categoryName, category] of Object.entries(api[groupName] || {})) {
       for (const [key, item] of Object.entries(category[groupName] || {})) {
         if (!item.sdk_method) fail(`${groupName}.${key} has no sdk_method`);
         if (item.sdk_params) fail(`${groupName}.${key} contains legacy sdk_params; SDK parameters must come from declarations`);
+        const derived = groupName === 'transitions' ? derivedExamples[key] : undefined;
+        if (derived && item.sdk_example) fail(`${groupName}.${key} has a hand-written sdk_example, but its call description derives one`);
         result.push({
           key, group: groupName, category: categoryName, sdkMethod: item.sdk_method,
           label: item.label || key, description: item.description || '', disabled: item.disabled || null,
-          inputs: item.inputs || [], sdkExample: item.sdk_example || '',
+          inputs: item.inputs || [], sdkExample: item.sdk_example || derived || '',
         });
       }
     }
@@ -315,7 +320,7 @@ function validateSdkExample(entry, method) {
   if (matchingCalls !== 1) fail(`${entry.group}.${entry.key} sdk_example must call ${entry.sdkMethod} exactly once`);
 }
 
-export function extractTypes({ apiFile, packageRoot }) {
+export function extractTypes({ apiFile, packageRoot, sdkExamples = {} }) {
   const api = readJson(apiFile);
   const packageJson = readJson(path.join(packageRoot, 'package.json'));
   const dist = path.join(packageRoot, 'dist');
@@ -327,7 +332,7 @@ export function extractTypes({ apiFile, packageRoot }) {
   const operations = [];
   const usedTypes = new Set();
 
-  for (const entry of documentedMethods(api)) {
+  for (const entry of documentedMethods(api, sdkExamples)) {
     const parts = entry.sdkMethod.split('.');
     const methodName = parts.pop();
     const namespace = parts.join('.');
@@ -416,6 +421,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--api') result.apiFile = path.resolve(argv[++i]);
     else if (argv[i] === '--package-root') result.packageRoot = path.resolve(argv[++i]);
+    else if (argv[i] === '--sdk-examples') result.sdkExamples = readJson(path.resolve(argv[++i]));
     else fail(`Unknown argument: ${argv[i]}`);
   }
   return result;

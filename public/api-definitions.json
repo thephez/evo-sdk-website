@@ -4560,8 +4560,7 @@
               "help": "Leave blank to let the SDK read the amount needed to join the contest."
             }
           ],
-          "sdk_method": "dpns.registerName",
-          "sdk_example": "await sdk.dpns.registerName({ label, identity, identityKey, signer });"
+          "sdk_method": "dpns.registerName"
         },
         "documentErase": {
           "label": "Document Erase",

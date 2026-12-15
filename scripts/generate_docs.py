@@ -14,6 +14,7 @@ import hashlib
 import re
 import shutil
 import subprocess
+import tempfile
 import textwrap
 import zipfile
 from datetime import datetime, timezone
@@ -189,16 +190,28 @@ def load_api_definitions(api_definitions_file: Path) -> tuple[dict, dict]:
     return api_data.get('queries', {}), api_data.get('transitions', {})
 
 
-def load_sdk_type_metadata(api_definitions_file: Path) -> dict:
-    """Extract the operation catalog from declarations shipped by the installed Evo SDK."""
+def run_sdk_type_extractor(api_definitions_file: Path, sdk_examples: dict[str, str]) -> subprocess.CompletedProcess:
+    """Run extract_sdk_types.mjs, validating derived sdk_examples like hand-written ones."""
     extractor = REPO_ROOT / 'scripts' / 'extract_sdk_types.mjs'
-    completed = subprocess.run(
-        ['node', str(extractor), '--api', str(api_definitions_file)],
-        cwd=REPO_ROOT,
-        check=True,
-        capture_output=True,
-        text=True,
-    )
+    with tempfile.NamedTemporaryFile('w', suffix='.json', encoding='utf-8', delete=False) as handle:
+        json.dump(sdk_examples, handle)
+        examples_file = Path(handle.name)
+    try:
+        return subprocess.run(
+            ['node', str(extractor), '--api', str(api_definitions_file), '--sdk-examples', str(examples_file)],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+        )
+    finally:
+        examples_file.unlink(missing_ok=True)
+
+
+def load_sdk_type_metadata(api_definitions_file: Path, sdk_examples: dict[str, str]) -> dict:
+    """Extract the operation catalog from declarations shipped by the installed Evo SDK."""
+    completed = run_sdk_type_extractor(api_definitions_file, sdk_examples)
+    if completed.returncode != 0:
+        raise SystemExit(f'SDK type extraction failed: {completed.stderr.strip()}')
     return json.loads(completed.stdout)
 
 
@@ -240,8 +253,12 @@ def render_operation_index_module(type_metadata: dict) -> str:
     ])
 
 
-def load_transition_operation_examples() -> dict[str, str]:
-    """Render examples from the browser transition-operation registry."""
+def load_transition_operation_examples() -> tuple[dict[str, str], dict[str, str]]:
+    """Render examples from the browser transition-operation registry.
+
+    Returns (render_code, sdk_examples): the form's code preview per transition,
+    and the sdk_example strings derived from call descriptions.
+    """
     renderer = REPO_ROOT / 'scripts' / 'render_transition_examples.mjs'
     completed = subprocess.run(
         ['node', str(renderer)],
@@ -250,7 +267,22 @@ def load_transition_operation_examples() -> dict[str, str]:
         stdout=subprocess.PIPE,
         text=True,
     )
-    return json.loads(completed.stdout)
+    rendered = json.loads(completed.stdout)
+    return rendered['renderCode'], rendered['sdkExamples']
+
+
+def apply_derived_sdk_examples(transition_defs: dict, sdk_examples: dict[str, str]) -> None:
+    """Use call-description examples as sdk_example; a hand-written copy is an error."""
+    for category in transition_defs.values():
+        for key, item in (category.get('transitions') or {}).items():
+            if key not in sdk_examples:
+                continue
+            if item.get('sdk_example'):
+                raise SystemExit(
+                    f'transitions.{key} has a hand-written sdk_example, but its call description derives one; '
+                    'remove sdk_example from api-definitions.json'
+                )
+            item['sdk_example'] = sdk_examples[key]
 
 
 def attach_sdk_metadata(query_defs: dict, transition_defs: dict, type_metadata: dict) -> None:
@@ -1139,7 +1171,6 @@ def evo_example_for_transition(key: str):
         # Voting
         'dpnsUsername': "await client.voting.masternodeVote({ masternodeProTxHash, votePoll, voteChoice, votingKey, signer })",
         'masternodeVote': "await client.voting.masternodeVote({ masternodeProTxHash, votePoll, voteChoice, votingKey, signer })",
-        'dpnsRegister': "await client.dpns.registerName({ label, identity, identityKey, signer, preorderCallback })",
         # Platform Addresses
         'addressTransfer': "await client.addresses.transfer({ inputs, outputs, signer })",
         'addressTopUpIdentity': "await client.addresses.topUpIdentity({ identity, inputs, signer })",
@@ -2417,8 +2448,9 @@ def main() -> None:
         raise SystemExit('Evo SDK dist not found; install dependencies before generating documentation.')
 
     queries, transitions = load_api_definitions(api_file)
-    TRANSITION_OPERATION_EXAMPLES = load_transition_operation_examples()
-    type_metadata = load_sdk_type_metadata(api_file)
+    TRANSITION_OPERATION_EXAMPLES, derived_sdk_examples = load_transition_operation_examples()
+    apply_derived_sdk_examples(transitions, derived_sdk_examples)
+    type_metadata = load_sdk_type_metadata(api_file, derived_sdk_examples)
     attach_sdk_metadata(queries, transitions, type_metadata)
 
     (PUBLIC_DIR / 'sdk-operation-catalog.json').write_text(

@@ -35,6 +35,8 @@ export default defineConfig({
         'public/src/transitions/document-operations.js',
         'public/src/transitions/identity-operations.js',
         'public/src/transitions/registry.js',
+        'public/src/transitions/call-description.js',
+        'public/src/transitions/dpns-operations.js',
         'public/src/transitions/token-operations.js',
         'public/src/utility-operations.js',
         'public/src/queries/registry.js',
