@@ -849,6 +849,7 @@ test.describe('Query Categories and Types UI Tests', () => {
         'Get Decision Proposals By Owner',
         'Get Decision Proposals',
         'Get Decision Proposal Poll State',
+        'Get Decision Proposal Poll ID',
         'Get Masternode Decision Proposal Vote',
         'Get Multiple-Choice Proposal',
         'Get Multiple-Choice Proposals By Owner',
