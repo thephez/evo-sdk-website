@@ -21,6 +21,9 @@ import { ENV_FILE, loadSecrets } from '../support/env-file.mjs';
 import { STARLIGHT_ROOT } from '../support/test-data.mjs';
 import { keyLeaks } from '../support/key-hygiene.mjs';
 
+// A trace records every filled value, keys included: never keep one for these tests.
+test.use({ trace: 'off' });
+
 const spec = loadSpec();
 const operationById = (id) => spec.operations.find((op) => op.id === id);
 const secrets = ENV_FILE ? loadSecrets() : null;
