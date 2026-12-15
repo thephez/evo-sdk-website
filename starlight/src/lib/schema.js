@@ -47,8 +47,12 @@ export function kindOf(schema, root, depth = 0) {
 }
 
 export function humanize(name) {
-  const spaced = String(name).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ');
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1).replace(/\bId(s?)\b/g, 'ID$1');
+  const words = String(name).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().split(/\s+/);
+  return words.map((word, index) => {
+    if (/^ids?$/i.test(word)) return word.length === 2 ? 'ID' : 'IDs';
+    const lower = word.toLowerCase();
+    return index === 0 ? lower.charAt(0).toUpperCase() + lower.slice(1) : lower;
+  }).join(' ');
 }
 
 /**
