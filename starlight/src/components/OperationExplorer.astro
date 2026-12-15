@@ -1,0 +1,8 @@
+---
+// Stable seam between the generated reference page and the explorer island.
+// Props: { operation } — one entry of src/generated/spec.json `operations`.
+const { operation } = Astro.props;
+---
+<div data-testid="explorer" data-operation={operation.id}>
+  <p>Explorer island not built yet for <code>{operation.sdkPath}</code>.</p>
+</div>

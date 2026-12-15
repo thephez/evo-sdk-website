@@ -1,0 +1,33 @@
+{
+  "name": "evo-sdk-portal-poc",
+  "private": true,
+  "type": "module",
+  "version": "0.0.1",
+  "description": "Astro Starlight proof of concept for the Evo SDK portal, generated from one operation spec.",
+  "scripts": {
+    "spec": "node scripts/build-spec.mjs",
+    "dev": "yarn spec && astro dev",
+    "build": "yarn spec && astro build",
+    "preview": "astro preview",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "ci": "yarn build && yarn test:unit && yarn test:e2e"
+  },
+  "dependencies": {
+    "@astrojs/preact": "5.1.5",
+    "@astrojs/starlight": "0.39.3",
+    "@dashevo/evo-sdk": "5.1.1",
+    "astro": "6.4.8",
+    "preact": "^10.27.0",
+    "yaml": "^2.8.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.0",
+    "typescript": "5.7.3",
+    "vitest": "^4.1.9"
+  },
+  "packageManager": "yarn@4.12.0",
+  "engines": {
+    "node": ">=22.15"
+  }
+}
