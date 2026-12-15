@@ -4,10 +4,10 @@
 // `test.fixme(!ready('<feature>'), ...)`, so it shows as "fixme" in the report until switched on.
 export const INTEGRATION = {
   explorer: false, // src/components/explorer/** island implementing the README DOM contract
-  reference: false, // src/pages/reference/** one page per operation (<slug>/)
-  llms: false, // /llms.txt and /llms-full.txt endpoints
-  docsRedirect: false, // public/docs.html forwarding old docs.html#<operation> links
-  search: false, // Pagefind indexing the reference pages (needs the reference pages)
+  reference: true, // src/pages/reference/** one page per operation (<slug>/)
+  llms: true, // /llms.txt and /llms-full.txt endpoints
+  docsRedirect: true, // public/docs.html forwarding old docs.html#<operation> links
+  search: true, // Pagefind indexing the reference pages (needs the reference pages)
 };
 
 const fromEnv = new Set((process.env.EVO_INTEGRATION || '').split(',').map((s) => s.trim()).filter(Boolean));

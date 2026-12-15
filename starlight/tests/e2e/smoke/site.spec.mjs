@@ -11,9 +11,11 @@ const sample = ['getIdentityBalance', 'walletMnemonicToSeed', 'identityCreditTra
   .map((id) => spec.operations.find((op) => op.id === id));
 
 test.describe('site', () => {
-  test('home page renders inside the Starlight shell with a sidebar', async ({ page }) => {
+  test('home page renders and docs pages have the Starlight sidebar', async ({ page }) => {
     await page.goto('');
     await expect(page.locator('h1')).toContainText('Evo SDK');
+    // The home page is a splash page without a sidebar; check the shell on a docs page.
+    await page.goto('guides/getting-started/');
     const sidebar = page.getByRole('navigation', { name: 'Main' });
     await expect(sidebar).toHaveCount(1);
     await expect(sidebar.getByRole('link', { name: 'Playground' })).toBeVisible();
