@@ -1,0 +1,85 @@
+---
+title: Getting started
+description: Install the Evo SDK, connect to Dash Platform, run a first query and a first state transition.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import { withBase } from '../../../components/reference/base.mjs';
+
+`@dashevo/evo-sdk` is the JavaScript SDK for Dash Platform. It runs in browsers and Node.js (it ships a
+WebAssembly build of the Rust SDK) and verifies the proofs that Platform returns.
+
+<Steps>
+
+1. **Install**
+
+   ```bash
+   npm install @dashevo/evo-sdk
+   ```
+
+2. **Connect**
+
+   ```js
+   import { EvoSDK } from '@dashevo/evo-sdk';
+
+   const sdk = new EvoSDK({ network: 'testnet' }); // or 'mainnet'
+   await sdk.connect();
+   ```
+
+3. **Run a query**
+
+   Queries need no keys. Every query has a reference page with a form, so you can try it before writing code:
+   see <a href={withBase('reference/identity/get-identity-balance/')}>Get Identity Balance</a>.
+
+   ```js
+   const balance = await sdk.identities.balance('5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk');
+   console.log(balance); // credits, as a bigint
+   ```
+
+4. **Send a state transition**
+
+   State transitions change Platform state and are signed with one of your identity's keys. They take the
+   identity, the public key to sign with, and a signer holding its private key:
+
+   ```js
+   import { IdentitySigner } from '@dashevo/evo-sdk';
+
+   const identity = await sdk.identities.fetch(identityId);
+   const signer = new IdentitySigner();
+   signer.addKeyFromWif(privateKeyWif); // keep keys out of source control
+
+   await sdk.identities.creditTransfer({
+     identity,
+     recipientId,
+     amount: 100_000n,
+     signer,
+   });
+   ```
+
+   Document and contract operations also need the key itself: `identity.getPublicKeyById(keyId)`.
+
+</Steps>
+
+<Aside type="caution">
+  Use testnet while you learn. Testnet credits are free; mainnet transitions spend real Dash.
+</Aside>
+
+## Wallet helpers
+
+Mnemonics, key derivation, addresses and message signing live in the package-level `wallet` namespace and
+need no network connection:
+
+```js
+import { wallet } from '@dashevo/evo-sdk';
+
+const mnemonic = await wallet.generateMnemonic({ wordCount: 12 });
+```
+
+See the <a href={withBase('reference/wallet/')}>wallet helpers</a> for the full list.
+
+## Next
+
+- Browse the <a href={withBase('reference/')}>API reference</a> by category, or search (press <kbd>/</kbd>).
+- Look up types in the <a href={withBase('types/')}>type reference</a>.
+- Experiment in the <a href={withBase('playground/')}>playground</a>.
+- Point your AI tools at <a href={withBase('llms.txt')}>llms.txt</a> (see <a href={withBase('ai/')}>AI and machine-readable</a>).

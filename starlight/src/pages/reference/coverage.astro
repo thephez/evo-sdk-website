@@ -1,0 +1,51 @@
+---
+// Coverage: the three tiers per public SDK method, straight from spec.coverage.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { spec, withBase } from '../../components/reference/data.mjs';
+import { coverageTotals, percent } from '../../components/reference/helpers.mjs';
+
+const totals = coverageTotals(spec.coverage);
+const bySlug = new Map(spec.operations.map((op) => [op.id, op]));
+const namespaces = [...new Set(spec.coverage.map((m) => m.sdkPath.split('.')[0]))];
+const mark = (v) => (v ? '✓' : '—');
+const headings = [{ depth: 2, slug: 'totals', text: 'Totals' }, { depth: 2, slug: 'methods', text: 'Methods' }];
+---
+<StarlightPage frontmatter={{ title: 'Coverage', description: `How much of ${spec.sdk.name}@${spec.sdk.version} is documented, runnable and tested.` }} headings={headings}>
+  <p>
+    Every public method of <code>{spec.sdk.name}@{spec.sdk.version}</code>, from the SDK's declarations, in three tiers:
+    <strong>documented</strong> (has a reference page), <strong>runnable</strong> (the page can run it), and
+    <strong>tested</strong> (an automated test runs it against a fixture). Generated on every build, so a new SDK method shows up here
+    as undocumented until someone adds it.
+  </p>
+  <h2 id="totals">Totals</h2>
+  <div class="coverage-totals">
+    {['documented', 'runnable', 'tested'].map((tier) => (
+      <div class="coverage-tile">
+        <div class="coverage-number">{totals[tier]}<span> / {totals.total}</span></div>
+        <div class="coverage-label">{tier} ({percent(totals[tier], totals.total)}%)</div>
+        <div class="coverage-bar"><span style={`width:${percent(totals[tier], totals.total)}%`}></span></div>
+      </div>
+    ))}
+  </div>
+  <h2 id="methods">Methods</h2>
+  {namespaces.map((ns) => {
+    const methods = spec.coverage.filter((m) => m.sdkPath.split('.')[0] === ns);
+    return (
+      <>
+        <h3 id={`ns-${ns}`}><code>{ns}</code> <small>{methods.filter((m) => m.documented).length}/{methods.length} documented</small></h3>
+        <table class="coverage-table">
+          <thead><tr><th>Method</th><th>Documented</th><th>Runnable</th><th>Tested</th><th>Pages</th></tr></thead>
+          <tbody>
+            {methods.map((m) => (
+              <tr class={m.documented ? undefined : 'undocumented'}>
+                <td><code>{m.sdkPath}</code></td>
+                <td>{mark(m.documented)}</td><td>{mark(m.runnable)}</td><td>{mark(m.tested)}</td>
+                <td>{(m.operations ?? []).map((id, i) => bySlug.get(id) && <>{i > 0 && ', '}<a href={withBase(`${bySlug.get(id).slug}/`)}>{bySlug.get(id).label}</a></>)}{m.reason && <span class="coverage-reason">{m.reason}</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </>
+    );
+  })}
+</StarlightPage>

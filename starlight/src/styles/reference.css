@@ -1,0 +1,40 @@
+/* Generated reference pages: operation pages, indexes, coverage. */
+
+.op-badges { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.op-badges .sl-badge { margin: 0; }
+.op-summary { font-size: var(--sl-text-lg); }
+.op-reason { border-inline-start: 3px solid var(--sl-color-orange); padding-inline-start: 0.75rem; }
+.op-note, .op-legacy, .op-list-summary { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
+
+.op-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
+.op-facts dt { font-weight: 600; margin: 0; }
+.op-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+.type-expr a { text-decoration: underline dotted; }
+.op-types code, .type-expr { overflow-wrap: anywhere; }
+
+.sl-markdown-content table.op-params td,
+.sl-markdown-content table.op-list td,
+.sl-markdown-content table.coverage-table td { vertical-align: top; }
+.op-params tr.nested td:first-child { padding-inline-start: 1.5rem; }
+.op-params tr.nested td:first-child code::before { content: '↳ '; opacity: 0.5; }
+.op-desc { white-space: pre-line; font-size: var(--sl-text-sm); }
+
+.tier { white-space: nowrap; font-size: var(--sl-text-sm); }
+.tier-tested { color: var(--sl-color-green); }
+.tier-docs { color: var(--sl-color-gray-3); }
+
+.coverage-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; }
+.coverage-tile { border: 1px solid var(--sl-color-gray-5); border-radius: 0.5rem; padding: 0.75rem 1rem; }
+.coverage-number { font-size: var(--sl-text-3xl); font-weight: 700; line-height: 1.1; }
+.coverage-number span { font-size: var(--sl-text-base); font-weight: 400; color: var(--sl-color-gray-3); }
+.coverage-label { text-transform: capitalize; color: var(--sl-color-gray-2); }
+.coverage-bar { height: 0.4rem; background: var(--sl-color-gray-5); border-radius: 0.2rem; margin-top: 0.5rem; }
+.coverage-bar span { display: block; height: 100%; background: var(--sl-color-accent); border-radius: 0.2rem; }
+.coverage-table tr.undocumented td:first-child code { color: var(--sl-color-orange); }
+.coverage-reason { display: block; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+.sl-markdown-content h3 small { font-weight: 400; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+a.coverage-tile { display: block; text-decoration: none; color: inherit; }
+a.coverage-tile:hover { border-color: var(--sl-color-accent); }
+.coverage-text { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+.stats-footnote { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }

@@ -1,7 +1,38 @@
 ---
 title: Evo SDK
-description: Runnable reference for the Dash Platform Evo JS SDK.
+description: Runnable reference for the Dash Platform Evo JS SDK — every operation documented, most of them runnable in the browser.
+template: splash
+hero:
+  tagline: The always-current, runnable reference for <code>@dashevo/evo-sdk</code>, the JavaScript SDK for Dash Platform.
 ---
 
-The always-current, runnable reference for `@dashevo/evo-sdk`. Every page here is generated from one
-operation spec compiled from the SDK's own TypeScript declarations.
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import SiteStats from '../../components/reference/SiteStats.astro';
+import { withBase } from '../../components/reference/base.mjs';
+
+Look up any SDK operation (identities, data contracts, documents, tokens, DPNS names, voting, wallet helpers),
+read its signature and parameters, and run it against testnet or mainnet from the page. No code to write
+and nothing to install. Every page is generated from one operation spec that is compiled from the SDK's own
+TypeScript declarations, so the reference cannot drift from the SDK.
+
+<SiteStats />
+
+## Start here
+
+<CardGrid>
+  <LinkCard title="Getting started" href={withBase('guides/getting-started/')} description="Install the SDK, connect, run a first query and a first state transition." />
+  <LinkCard title="API reference" href={withBase('reference/')} description="A page per operation: signature, parameters, return type, example, and a form to run it." />
+  <LinkCard title="Playground" href={withBase('playground/')} description="Write and run SDK snippets in the browser." />
+  <LinkCard title="Type reference" href={withBase('types/')} description="Every class, interface, type alias and enum the SDK exports." />
+  <LinkCard title="Coverage" href={withBase('reference/coverage/')} description="Which SDK methods are documented, runnable and tested." />
+  <LinkCard title="AI and machine-readable" href={withBase('ai/')} description="llms.txt, the full reference as Markdown, and the operation spec as JSON." />
+</CardGrid>
+
+## Popular operations
+
+<CardGrid>
+  <LinkCard title="Get Identity" href={withBase('reference/identity/get-identity/')} description="sdk.identities.fetch" />
+  <LinkCard title="Get Identity Balance" href={withBase('reference/identity/get-identity-balance/')} description="sdk.identities.balance" />
+  <LinkCard title="Get Documents" href={withBase('reference/document/get-documents/')} description="sdk.documents.query" />
+  <LinkCard title="Resolve DPNS name" href={withBase('reference/dpns/')} description="sdk.dpns.*" />
+</CardGrid>

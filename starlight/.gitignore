@@ -8,3 +8,4 @@ public/spec
 test-results
 playwright-report
 .yarn
+src/content/docs/types

@@ -1,0 +1,51 @@
+---
+// /ai/: the machine-readable outputs, for people wiring the SDK docs into AI tools.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { Code } from '@astrojs/starlight/components';
+import { spec, withBase } from '../components/reference/data.mjs';
+
+const abs = (path) => new URL(withBase(path), Astro.site ?? Astro.url).href;
+const specUrl = abs(`spec/evo-sdk-operations.v1.json`);
+const headings = [
+  { depth: 2, slug: 'llms-txt', text: 'llms.txt' },
+  { depth: 2, slug: 'operation-spec', text: 'Operation spec (JSON)' },
+  { depth: 2, slug: 'stability', text: 'URL and versioning' },
+  { depth: 2, slug: 'using-it', text: 'Using it from a tool' },
+];
+const sample = `const spec = await fetch('${specUrl}').then((r) => r.json());
+if (spec.schemaVersion !== ${spec.schemaVersion}) throw new Error('Unsupported spec version');
+const op = spec.operations.find((o) => o.id === 'getIdentityBalance');
+console.log(op.sdkPath, op.signature, op.inputSchema);`;
+---
+<StarlightPage frontmatter={{ title: 'AI and machine-readable', description: 'llms.txt, the full Markdown reference and the operation spec JSON for AI tools and code generators.' }} headings={headings}>
+  <p>
+    Everything on this site is generated from one operation spec. The same data is published in three
+    machine-readable forms, regenerated on every build for <code>{spec.sdk.name}@{spec.sdk.version}</code>.
+  </p>
+
+  <h2 id="llms-txt">llms.txt</h2>
+  <ul>
+    <li><a href={withBase('llms.txt')}><code>/llms.txt</code></a>: a short index of the site following the <a href="https://llmstxt.org">llms.txt</a> convention, with one link per operation.</li>
+    <li><a href={withBase('llms-full.txt')}><code>/llms-full.txt</code></a>: the whole reference as one Markdown file ({spec.operations.length} operations with signature, parameters, return type and example). Paste it into a chat or add it as context in your editor.</li>
+    <li><code>/AI_REFERENCE.md</code>, the old site's AI reference, now serves the same content as <code>/llms-full.txt</code>.</li>
+  </ul>
+
+  <h2 id="operation-spec">Operation spec (JSON)</h2>
+  <p>
+    <a href={withBase('spec/evo-sdk-operations.v1.json')}><code>/spec/evo-sdk-operations.v1.json</code></a> is the compiled spec itself:
+    every operation with its SDK path, signature, parameters, a JSON Schema for its input (<code>inputSchema</code>),
+    return type, proof support, safety flags and test fixtures; per-method <code>coverage</code>; and the TypeScript
+    declarations of {Object.keys(spec.types).length} referenced SDK types. Use it to build forms, agents' tool
+    definitions or your own docs.
+  </p>
+
+  <h2 id="stability">URL and versioning</h2>
+  <ul>
+    <li>The URL carries the major version (<code>v1</code>) and stays fixed while the shape is compatible. Its contents change with each SDK release; check <code>sdk.version</code> inside.</li>
+    <li><code>schemaVersion</code> (currently <code>{spec.schemaVersion}</code>) is the shape's version. Additive changes (new fields, new operations) keep it; a breaking change bumps it and is published at a new <code>v2</code> URL, with <code>v1</code> kept for a transition period.</li>
+    <li>Operation <code>id</code>s are stable keys (they were the old <code>docs.html#</code> fragments); page URLs are <code>/&lt;slug&gt;/</code>.</li>
+  </ul>
+
+  <h2 id="using-it">Using it from a tool</h2>
+  <Code code={sample} lang="js" />
+</StarlightPage>

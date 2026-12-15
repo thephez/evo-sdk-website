@@ -1,0 +1,10 @@
+---
+// A TypeScript type expression with SDK type names linked to the TypeDoc type reference.
+import { linkifyType } from './helpers.mjs';
+import { getTypeUrlResolver } from './data.mjs';
+
+interface Props { expr: string; }
+const { expr } = Astro.props;
+const segments = linkifyType(expr ?? '', await getTypeUrlResolver());
+---
+<code class="type-expr">{segments.map((s) => (s.href ? <a href={s.href}>{s.text}</a> : s.text))}</code>

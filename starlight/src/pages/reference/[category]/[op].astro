@@ -1,0 +1,115 @@
+---
+// One reference page per spec operation, at /<operation.slug>/.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { Badge, Code } from '@astrojs/starlight/components';
+import OperationExplorer from '../../../components/OperationExplorer.astro';
+import TypeExpr from '../../../components/reference/TypeExpr.astro';
+import { spec, withBase, getTypeUrlResolver } from '../../../components/reference/data.mjs';
+import { exampleFor, legacyFragment, categorySlug, categoryTitle, stripWasm } from '../../../components/reference/helpers.mjs';
+
+export function getStaticPaths() {
+  return spec.operations.map((op) => {
+    const [, category, slug] = op.slug.split('/');
+    return { params: { category, op: slug }, props: { op } };
+  });
+}
+
+const { op } = Astro.props;
+const example = exampleFor(op);
+const typeUrl = await getTypeUrlResolver();
+
+const runnable = {
+  generated: { text: 'Runnable: generated form', variant: 'success' },
+  adapter: { text: 'Runnable: adapter', variant: 'tip' },
+  no: { text: 'Documentation only', variant: 'caution' },
+}[op.status.runnable] ?? { text: `Runnable: ${op.status.runnable}`, variant: 'default' };
+
+const kindLabel = { query: 'Query', wallet: 'Wallet helper', utility: 'Utility', transition: 'State transition' }[op.kind] ?? op.kind;
+const isPackageLevel = op.sdkPath.startsWith('wallet.');
+const callPath = isPackageLevel ? op.sdkPath : `sdk.${op.sdkPath}`;
+
+// Parameter rows, nested object properties flattened as `options.identity`.
+const rows = op.parameters.flatMap((param) => [
+  { name: `${param.rest ? '...' : ''}${param.name}`, depth: 0, type: param.type, optional: param.optional, description: param.description },
+  ...(param.properties ?? []).map((prop) => ({
+    name: `${param.name}.${prop.name}`, depth: 1, type: prop.type, optional: prop.optional, description: prop.description,
+  })),
+]);
+
+// Every SDK type the operation mentions, linked when the type reference has a page for it.
+const referenced = [...new Set([
+  ...op.references,
+  ...op.parameters.flatMap((p) => [...(p.references ?? []), ...(p.properties ?? []).flatMap((q) => q.references ?? [])]),
+].map(stripWasm))].sort();
+
+const category = categorySlug(op);
+const headings = [
+  { depth: 2, slug: 'signature', text: 'Signature' },
+  { depth: 2, slug: 'parameters', text: 'Parameters' },
+  { depth: 2, slug: 'returns', text: 'Returns' },
+  { depth: 2, slug: 'example', text: 'Example' },
+  { depth: 2, slug: 'try-it', text: 'Try it' },
+];
+---
+<StarlightPage frontmatter={{ title: op.label, description: op.summary || `${op.label} — ${callPath}` }} headings={headings}>
+  <div class="op-badges">
+    <Badge text={kindLabel} variant="note" />
+    <Badge text={runnable.text} variant={runnable.variant} />
+    {op.proof?.supported && <Badge text="Proof supported" variant="tip" />}
+    {op.safety?.signs && <Badge text="Signs with your keys" variant="danger" />}
+    {op.safety?.testnetOnly && <Badge text="Testnet only" variant="caution" />}
+    {op.safety?.network === 'none' && <Badge text="Offline (no network)" variant="default" />}
+    {op.status.tested && <Badge text="Tested" variant="success" />}
+  </div>
+
+  {op.summary && <p class="op-summary" data-pagefind-weight="5">{op.summary}</p>}
+  {op.status.runnable === 'no' && op.status.reason && (
+    <p class="op-reason"><strong>Why it is not runnable here:</strong> {op.status.reason}</p>
+  )}
+
+  <dl class="op-facts">
+    <dt>SDK method</dt><dd><code data-pagefind-weight="5">{callPath}</code></dd>
+    {op.proof?.supported && op.proof.sdkPath && (<><dt>With proof</dt><dd><code>{isPackageLevel ? op.proof.sdkPath : `sdk.${op.proof.sdkPath}`}</code></dd></>)}
+    <dt>Category</dt><dd><a href={withBase(`reference/${category}/`)}>{categoryTitle(op.categoryLabel)}</a></dd>
+    <dt>Operation id</dt><dd><code>{op.id}</code> <span class="op-legacy">(old link: <code>docs.html#{legacyFragment(op)}</code>)</span></dd>
+  </dl>
+
+  <h2 id="signature">Signature</h2>
+  <Code code={op.signature} lang="ts" />
+  {referenced.length > 0 && (
+    <p class="op-types">Types: {referenced.map((name, i) => (
+      <>{i > 0 && ', '}{typeUrl(name) ? <a href={typeUrl(name)}><code>{name}</code></a> : <code>{name}</code>}</>
+    ))}</p>
+  )}
+
+  <h2 id="parameters">Parameters</h2>
+  {rows.length === 0 ? <p>None.</p> : (
+    <table class="op-params">
+      <thead><tr><th>Name</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr class={row.depth ? 'nested' : undefined}>
+            <td><code>{row.name}</code></td>
+            <td><TypeExpr expr={row.type} /></td>
+            <td>{row.optional ? 'no' : 'yes'}</td>
+            <td class="op-desc">{row.description}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+
+  <h2 id="returns">Returns</h2>
+  <p><TypeExpr expr={op.returnType} /></p>
+
+  <h2 id="example">Example</h2>
+  {example.source === 'generated' && (
+    <p class="op-note">Generated from the method signature{op.fixtures?.testnet?.length ? ' and a tested testnet fixture' : ''}; replace placeholders in <code>&lt;angle brackets&gt;</code>.</p>
+  )}
+  <Code code={example.code} lang="js" />
+
+  <h2 id="try-it">Try it</h2>
+  <div data-pagefind-ignore>
+    <OperationExplorer operation={op} />
+  </div>
+</StarlightPage>

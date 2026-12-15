@@ -1,0 +1,26 @@
+---
+// Coverage tiles for the home page, from the spec (never typed in by hand).
+import spec from '../../generated/spec.json';
+import { withBase } from './base.mjs';
+import { coverageTotals, percent } from './helpers.mjs';
+
+const totals = coverageTotals(spec.coverage);
+const tiers = [
+  ['documented', 'have a reference page'],
+  ['runnable', 'can be run from this site'],
+  ['tested', 'are run by automated tests'],
+];
+---
+<div class="coverage-totals not-content">
+  {tiers.map(([tier, text]) => (
+    <a class="coverage-tile" href={withBase('reference/coverage/')}>
+      <div class="coverage-number">{totals[tier]}<span> / {totals.total}</span></div>
+      <div class="coverage-label">{tier} ({percent(totals[tier], totals.total)}%)</div>
+      <div class="coverage-text">of the public SDK methods {text}</div>
+    </a>
+  ))}
+</div>
+<p class="stats-footnote">
+  <code>{spec.sdk.name}@{spec.sdk.version}</code> · {spec.operations.length} operations: {spec.counts.byKind.query} queries,
+  {' '}{spec.counts.byKind.wallet} wallet helpers, {spec.counts.byKind.transition} state transitions.
+</p>

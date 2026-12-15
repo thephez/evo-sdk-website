@@ -1,0 +1,20 @@
+---
+// Table of operations with their tier badges, used by the reference and category indexes.
+import { withBase } from './data.mjs';
+
+interface Props { ops: any[] }
+const { ops } = Astro.props;
+const tier = (op) => (op.status.runnable === 'no' ? 'docs only' : op.status.tested ? 'runnable, tested' : 'runnable');
+---
+<table class="op-list">
+  <thead><tr><th>Operation</th><th>SDK method</th><th>Status</th></tr></thead>
+  <tbody>
+    {ops.map((op) => (
+      <tr>
+        <td><a href={withBase(`${op.slug}/`)}>{op.label}</a><div class="op-list-summary">{op.summary}</div></td>
+        <td><code>{op.sdkPath}</code></td>
+        <td class={`tier tier-${op.status.runnable === 'no' ? 'docs' : op.status.tested ? 'tested' : 'runnable'}`}>{tier(op)}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>

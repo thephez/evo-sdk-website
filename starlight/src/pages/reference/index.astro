@@ -1,0 +1,22 @@
+---
+// Reference root: all categories with counts, linking into the generated pages.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { spec, withBase } from '../../components/reference/data.mjs';
+import { groupByCategory } from '../../components/reference/helpers.mjs';
+
+const categories = groupByCategory(spec.operations);
+const { byKind } = spec.counts;
+const summary = (c) => c.groups.map((g) => `${g.ops.length} ${g.label.toLowerCase()}`).join(', ');
+---
+<StarlightPage frontmatter={{ title: 'API reference', description: `All ${spec.operations.length} Evo SDK operations, generated from the SDK's declarations.` }}>
+  <p>
+    {spec.operations.length} operations of <code>{spec.sdk.name}@{spec.sdk.version}</code>: {byKind.query} queries,
+    {' '}{byKind.wallet} wallet helpers and {byKind.transition} state transitions. Each page shows the signature,
+    parameters, return type and an example, and lets you run the operation against testnet or mainnet.
+    See <a href={withBase('reference/coverage/')}>coverage</a> for how much of the SDK is documented, runnable and tested.
+  </p>
+  <CardGrid>
+    {categories.map((c) => <LinkCard title={c.title} href={withBase(`reference/${c.slug}/`)} description={summary(c)} />)}
+  </CardGrid>
+</StarlightPage>

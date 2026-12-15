@@ -1,0 +1,24 @@
+---
+// Category index: every operation whose slug lives under /reference/<category>/.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import OperationList from '../../../components/reference/OperationList.astro';
+import { spec } from '../../../components/reference/data.mjs';
+import { groupByCategory } from '../../../components/reference/helpers.mjs';
+
+export function getStaticPaths() {
+  return groupByCategory(spec.operations).map((category) => ({ params: { category: category.slug }, props: { category } }));
+}
+
+const { category } = Astro.props;
+const count = category.groups.reduce((n, g) => n + g.ops.length, 0);
+const headings = category.groups.map((g) => ({ depth: 2, slug: g.label.toLowerCase().replace(/\s+/g, '-'), text: g.label }));
+---
+<StarlightPage frontmatter={{ title: category.title, description: `${count} ${category.title} operations in the Evo SDK.` }} headings={headings}>
+  <p>{count} operation{count === 1 ? '' : 's'} in this category.</p>
+  {category.groups.map((group) => (
+    <>
+      <h2 id={group.label.toLowerCase().replace(/\s+/g, '-')}>{group.label}</h2>
+      <OperationList ops={group.ops} />
+    </>
+  ))}
+</StarlightPage>
