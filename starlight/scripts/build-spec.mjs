@@ -112,12 +112,13 @@ export async function compileSpec() {
       returnType: operation.returnType,
       references: operation.references,
       proof: surfaceMethods.has(proofMethod) ? { supported: true, sdkPath: proofMethod } : { supported: false },
-      inputSchema: schema,
+      // An adapter builds the SDK's opaque inputs itself, so its form is declared in the overlay.
+      inputSchema: extra?.inputSchema || schema,
       legacyInputs: definition.inputs || [],
       example: definition.sdk_example || '',
       status: { documented: true, runnable, reason, tested: Boolean(fixtures[operation.key]) },
       safety: { signs: kind === 'transition', network: kind === 'wallet' || extra?.offline ? 'none' : 'required', testnetOnly: kind === 'transition', ...(extra?.safety || {}) },
-      fixtures: fixtures[operation.key] || null,
+      fixtures: fixtures[operation.key] || extra?.fixtures || null,
       overlay: extra || null,
     };
   });
