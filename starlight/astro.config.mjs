@@ -18,6 +18,7 @@ export default defineConfig({
       sidebar,
       pagefind: true,
       customCss: ['./src/styles/reference.css'],
+      routeMiddleware: './src/route-middleware.ts',
       head: [
         // Point AI tools at the machine-readable outputs from every page.
         { tag: 'link', attrs: { rel: 'alternate', type: 'text/plain', title: 'llms.txt', href: `${base.replace(/\/?$/, '/')}llms.txt` } },
