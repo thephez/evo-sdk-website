@@ -33,7 +33,9 @@ export default defineConfig({
     { name: 'signing', grep: /@signing/, retries: 0, workers: 1, fullyParallel: false },
   ],
   webServer: process.env.PLAYWRIGHT_BASE_URL ? undefined : {
-    command: `yarn astro preview --host 127.0.0.1 --port ${PORT}`,
+    // --ignore-lock keeps Astro 7 in the foreground: it otherwise backgrounds the preview server
+    // when it detects an AI agent, and Playwright then sees the command exit early.
+    command: `yarn astro preview --host 127.0.0.1 --port ${PORT} --ignore-lock`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
