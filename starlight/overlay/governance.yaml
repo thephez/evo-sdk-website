@@ -174,3 +174,225 @@ operations:
     fixtures:
       testnet:
         - startPosition: '0'
+
+  # ---- masternode votes (governance-voting.js): signed with the masternode voting key ----
+  dpnsUsername:
+    adapter: dpnsUsername
+    summary: "Cast a vote for a contested DPNS username. Signed with the masternode's VOTING key (TRANSITION_AUTH_REQUIREMENTS: masternode ProTxHash + voting key WIF), entered in this form; the session signer is not used to sign the vote."
+    verified: false
+    verificationNote: "Needs a registered masternode voting key; the testnet keys available to this project belong to a regular identity, not a masternode."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [masternodeProTxHash, votingKeyWif, contestedUsername, voteChoice]
+      properties:
+        masternodeProTxHash: { type: string, title: Masternode ProTxHash, description: 'The voting masternode''s ProTxHash (hex).' }
+        votingKeyWif: { type: string, format: secret, title: Masternode voting key (WIF), description: 'Private key of the masternode''s registered VOTING key (not an identity authentication key). Used locally to sign; never shown in the code preview.' }
+        contestedUsername: { type: string, description: "The contested label, with or without .dash. It is normalized with dpns.convertToHomographSafe." }
+        voteChoice: { type: string, enum: [abstain, lock, towardsIdentity], x-enumNames: [Abstain, Lock, Towards identity] }
+        targetIdentity: { type: string, format: identifier, description: Identity to vote for (only with Towards identity). }
+  masternodeVote:
+    adapter: masternodeVote
+    summary: "Cast a vote for contested resources as a masternode. Signed with the masternode's VOTING key (TRANSITION_AUTH_REQUIREMENTS: masternode ProTxHash + voting key WIF), entered in this form; the session signer is not used to sign the vote."
+    verified: false
+    verificationNote: "Needs a registered masternode voting key; the testnet keys available to this project belong to a regular identity, not a masternode."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [masternodeProTxHash, votingKeyWif, contractId, documentTypeName, indexName, indexValues, voteChoice]
+      properties:
+        masternodeProTxHash: { type: string, title: Masternode ProTxHash, description: 'The voting masternode''s ProTxHash (hex).' }
+        votingKeyWif: { type: string, format: secret, title: Masternode voting key (WIF), description: 'Private key of the masternode''s registered VOTING key (not an identity authentication key). Used locally to sign; never shown in the code preview.' }
+        contractId: { type: string, format: identifier, title: Data contract ID, description: Contract containing the contested resource. }
+        documentTypeName: { type: string }
+        indexName: { type: string, title: Contested index name }
+        indexValues: { type: array, x-widget: json, items: {}, description: 'The contested index values as a JSON array, e.g. ["dash", "alice"]; getContestedResources lists them.' }
+        voteChoice: { type: string, enum: [abstain, lock, towardsIdentity], x-enumNames: [Abstain, Lock, Towards identity] }
+        targetIdentity: { type: string, format: identifier, description: Identity to vote for (only with Towards identity). }
+  decisionProposalVote:
+    adapter: decisionProposalVote
+    summary: "Cast a yes, no, or abstain vote on an active decision proposal. Requires protocol 15. Signed with the masternode's VOTING key (TRANSITION_AUTH_REQUIREMENTS: masternode ProTxHash + voting key WIF), entered in this form; the session signer is not used to sign the vote."
+    verified: false
+    verificationNote: "Needs a registered masternode voting key; the testnet keys available to this project belong to a regular identity, not a masternode."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [masternodeProTxHash, votingKeyWif, proposalId, voteChoice]
+      properties:
+        masternodeProTxHash: { type: string, title: Masternode ProTxHash, description: 'The voting masternode''s ProTxHash (hex).' }
+        votingKeyWif: { type: string, format: secret, title: Masternode voting key (WIF), description: 'Private key of the masternode''s registered VOTING key (not an identity authentication key). Used locally to sign; never shown in the code preview.' }
+        proposalId: { type: string, format: identifier }
+        voteChoice: { type: string, enum: ['yes', 'no', abstain], x-enumNames: ['Yes', 'No', Abstain] }
+  multipleChoiceProposalVote:
+    adapter: multipleChoiceProposalVote
+    summary: "Cast a vote on an active multiple-choice proposal. Requires protocol 15. Signed with the masternode's VOTING key (TRANSITION_AUTH_REQUIREMENTS: masternode ProTxHash + voting key WIF), entered in this form; the session signer is not used to sign the vote."
+    verified: false
+    verificationNote: "Needs a registered masternode voting key; the testnet keys available to this project belong to a regular identity, not a masternode."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [masternodeProTxHash, votingKeyWif, proposalId, voteChoice]
+      properties:
+        masternodeProTxHash: { type: string, title: Masternode ProTxHash, description: 'The voting masternode''s ProTxHash (hex).' }
+        votingKeyWif: { type: string, format: secret, title: Masternode voting key (WIF), description: 'Private key of the masternode''s registered VOTING key (not an identity authentication key). Used locally to sign; never shown in the code preview.' }
+        proposalId: { type: string, format: identifier }
+        voteChoice: { type: string, enum: [choice, abstain, noneOfTheChoices], x-enumNames: [A choice, Abstain, None of the choices] }
+        choiceId: { type: string, format: identifier, title: Choice document ID, description: Required when voting for a choice. }
+
+  # ---- contract moderation (governance-moderation.js): session signer, CRITICAL authentication key ----
+  banUser:
+    adapter: banUser
+    summary: "Ban a target identity on a contract that enables bans. An active suspension is removed. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, identityId, reason]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        identityId: { type: string, format: identifier, title: Target identity ID }
+        reason: { type: object, x-widget: json, x-placeholder: '{"text": ""}', description: "ContractModerationReason JSON: text (up to 1024 UTF-8 bytes, may be empty) and optional code (0-65535), documents (up to 16 {documentTypeName, documentId}) and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when the moderation rules require it." }
+  unbanUser:
+    adapter: unbanUser
+    summary: "Remove a target identity from a contract banlist. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, identityId]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        identityId: { type: string, format: identifier, title: Target identity ID }
+  suspendUser:
+    adapter: suspendUser
+    summary: "Suspend a target identity until the specified block time. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, identityId, until, reason]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        identityId: { type: string, format: identifier, title: Target identity ID }
+        until: { type: string, format: bigint, pattern: '^[0-9]+$', title: Suspend until (epoch ms), description: Block time in epoch milliseconds when the suspension ends. }
+        reason: { type: object, x-widget: json, x-placeholder: '{"text": ""}', description: "ContractModerationReason JSON: text (up to 1024 UTF-8 bytes, may be empty) and optional code (0-65535), documents (up to 16 {documentTypeName, documentId}) and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when the moderation rules require it." }
+  unsuspendUser:
+    adapter: unsuspendUser
+    summary: "End a target identity’s suspension on the contract. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, identityId]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        identityId: { type: string, format: identifier, title: Target identity ID }
+  warnUser:
+    adapter: warnUser
+    summary: "Add a warning for a target identity on a contract that enables warnings. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, identityId, reason]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        identityId: { type: string, format: identifier, title: Target identity ID }
+        reason: { type: object, x-widget: json, x-placeholder: '{"text": ""}', description: "ContractModerationReason JSON: text (up to 1024 UTF-8 bytes, may be empty) and optional code (0-65535), documents (up to 16 {documentTypeName, documentId}) and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when the moderation rules require it." }
+  clearUserWarnings:
+    adapter: clearUserWarnings
+    summary: "Clear all warnings for the target identity on the contract. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, identityId]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        identityId: { type: string, format: identifier, title: Target identity ID }
+  moderatorDeleteDocument:
+    adapter: moderatorDeleteDocument
+    summary: "Delete a document within the document type’s moderator deletion window. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, documentTypeName, documentId]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        documentTypeName: { type: string }
+        documentId: { type: string, format: identifier }
+        reason: { type: object, x-widget: json, x-placeholder: '{"text": ""}', description: "ContractModerationReason JSON: text (up to 1024 UTF-8 bytes, may be empty) and optional code (0-65535), documents (up to 16 {documentTypeName, documentId}) and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when the moderation rules require it." }
+  moderatorDeleteSettledDocument:
+    adapter: moderatorDeleteSettledDocument
+    summary: "Propose a seated team action to delete a document past its moderator deletion window. The proposal counts as the first approval. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, documentTypeName, documentId, reason]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        documentTypeName: { type: string }
+        documentId: { type: string, format: identifier }
+        reason: { type: object, x-widget: json, x-placeholder: '{"text": "", "reasonDocumentId": "<reason document ID>"}', description: "Must include reasonDocumentId from the reason documents listed in the seated team proposal. ContractModerationReason JSON: text (up to 1024 UTF-8 bytes, may be empty) and optional code (0-65535), documents (up to 16 {documentTypeName, documentId}) and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when the moderation rules require it." }
+  moderatorApproveTeamAction:
+    adapter: moderatorApproveTeamAction
+    summary: "Approve an open moderation team action. The final required approval executes the action. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, actionId]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        actionId: { type: string, format: identifier, title: Team action ID, description: The open team action (getContractTeamActions lists them). }
+  moderatorRestoreDocument:
+    adapter: moderatorRestoreDocument
+    summary: "Restore a document from its pre-deletion snapshot within one week of a moderator deletion that kept a removal record. Settled team deletions are permanent. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, documentTypeName, documentSnapshot]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        documentTypeName: { type: string }
+        documentSnapshot: { type: string, x-widget: textarea, title: Pre-deletion snapshot (base64), description: 'Export the document before deleting it with Document.toBase64(contract, platformVersion); paste the exact bytes. The contract is fetched to decode it.' }
+  moderatorChangeDocumentFields:
+    adapter: moderatorChangeDocumentFields
+    summary: "Change top-level fields reserved for moderators by the document type. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, documentTypeName, documentId, fields]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        documentTypeName: { type: string }
+        documentId: { type: string, format: identifier }
+        fields: { type: object, x-widget: json, title: Document fields, description: 'Moderator-reserved top-level fields keyed by name. Use null to remove a field, base58 for identifiers and base64 for binary values.' }
+        reason: { type: object, x-widget: json, x-placeholder: '{"text": ""}', description: "ContractModerationReason JSON: text (up to 1024 UTF-8 bytes, may be empty) and optional code (0-65535), documents (up to 16 {documentTypeName, documentId}) and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when the moderation rules require it." }
+  claimFees:
+    adapter: claimFees
+    summary: "Claim an eligible contract fee pot once per epoch. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
+    verified: false
+    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [contractId, pot]
+      properties:
+        contractId: { type: string, format: identifier, title: Data contract ID }
+        pot: { type: string, enum: [owner, moderators], title: Fee pot }
