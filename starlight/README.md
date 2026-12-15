@@ -11,8 +11,7 @@ yarn dev          # same, with the Astro dev server
 yarn ci           # build + unit tests + Playwright (the CI entry point)
 ```
 
-Node >= 22.15 (the spec compiler uses `module.registerHooks`). Astro is pinned to 6.x because
-Astro 7 needs Node >= 22.23.4.
+Node >= 22.23.4 (required by Astro 7; the spec compiler also uses `module.registerHooks`).
 
 ## Layout
 
