@@ -1,0 +1,249 @@
+# Token state transitions (sdk.tokens.*). Same format as explorer.yaml. All eleven share one
+# implementation (src/lib/adapters/shared-token.js) and differ by a table row in
+# src/lib/adapters/token-transitions.js.
+#
+# Signing: the acting identity is always the session signer. Platform requires a CRITICAL
+# AUTHENTICATION key for any token transition, so the session key must be that key.
+#
+#   verified          true when the operation was run through the explorer on testnet and succeeded
+#   verificationNote  what was observed, or why it could not be verified
+#
+# Fixtures use the token contract from tests/e2e/fixtures/test-data.js (owned by
+# 7XcruVSsGQVSgTcmPewaE4tXLutnW1F6PXxwMbo8GYQC; its token 0 sells for 10 credits).
+operations:
+  tokenTransfer:
+    adapter: tokenTransfer
+    summary: Transfer tokens from the signer identity to another identity. Sign with the sender's CRITICAL authentication key.
+    verified: false
+    verificationNote: Not run yet.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, tokenPosition, amount, recipientId]
+      properties:
+        dataContractId: &contract { type: string, format: identifier, title: Data contract ID, description: The data contract that defines the token. }
+        tokenPosition: &position { type: number, minimum: 0, maximum: 65535, title: Token contract position, description: 'Position of the token in the contract (0 for the first token).' }
+        amount: { type: string, format: bigint, pattern: '^[0-9]+$', title: Amount to transfer, description: 'Whole token units (the smallest unit; decimals are not applied). Must be greater than zero.' }
+        recipientId: { type: string, format: identifier, title: Recipient identity ID, description: The identity that receives the tokens. }
+        publicNote: &note { type: string, title: Public note, description: Optional. Stored on chain with the transition and visible to everyone. }
+    fixtures:
+      testnet:
+        - dataContractId: Afk9QSj9UDE14K1y9y3iSx6kUSm5LLmhbdAvPvWL4P2i
+          tokenPosition: 0
+          amount: '1'
+          recipientId: HJDxtN6FJF3U3T9TMLWCqudfJ5VRkaUrxTsRp36djXAG
+          publicNote: Token transfer from the Evo SDK explorer
+
+  tokenMint:
+    adapter: tokenMint
+    summary: Mint new tokens. The signer must be allowed to mint by the token's manual minting rules (usually the contract owner). Sign with its CRITICAL authentication key.
+    verified: false
+    verificationNote: Not run yet.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, tokenPosition, amount]
+      properties:
+        dataContractId: *contract
+        tokenPosition: *position
+        amount: { type: string, format: bigint, pattern: '^[0-9]+$', title: Amount to mint, description: Whole token units. Must be greater than zero. }
+        recipientId: { type: string, format: identifier, title: Issue to identity ID, description: Optional. Only allowed when the token lets minting choose its destination; otherwise the configured destination receives the tokens. }
+        publicNote: *note
+    fixtures:
+      testnet:
+        - dataContractId: Afk9QSj9UDE14K1y9y3iSx6kUSm5LLmhbdAvPvWL4P2i
+          tokenPosition: 0
+          amount: '2'
+          publicNote: Token mint from the Evo SDK explorer
+
+  tokenBurn:
+    adapter: tokenBurn
+    summary: Burn (permanently destroy) tokens from the signer identity's balance. The signer must be allowed to burn by the token's manual burning rules. Sign with its CRITICAL authentication key.
+    verified: false
+    verificationNote: Not run yet.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, tokenPosition, amount]
+      properties:
+        dataContractId: *contract
+        tokenPosition: *position
+        amount: { type: string, format: bigint, pattern: '^[0-9]+$', title: Amount to burn, description: Whole token units. Must be greater than zero. Burned tokens cannot be recovered. }
+        publicNote: *note
+    fixtures:
+      testnet:
+        - dataContractId: Afk9QSj9UDE14K1y9y3iSx6kUSm5LLmhbdAvPvWL4P2i
+          tokenPosition: 0
+          amount: '1'
+          publicNote: Token burn from the Evo SDK explorer
+
+  tokenFreeze:
+    adapter: tokenFreeze
+    summary: Freeze an identity's balance of a token. The signer must be allowed to freeze by the token's freeze rules. Sign with its CRITICAL authentication key.
+    verified: false
+    verificationNote: Not run yet.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, tokenPosition, frozenIdentityId]
+      properties:
+        dataContractId: *contract
+        tokenPosition: *position
+        frozenIdentityId: { type: string, format: identifier, title: Identity ID to freeze, description: The identity whose balance of this token is frozen. }
+        publicNote: *note
+    fixtures:
+      testnet:
+        - dataContractId: Afk9QSj9UDE14K1y9y3iSx6kUSm5LLmhbdAvPvWL4P2i
+          tokenPosition: 0
+          frozenIdentityId: HJDxtN6FJF3U3T9TMLWCqudfJ5VRkaUrxTsRp36djXAG
+          publicNote: Token freeze from the Evo SDK explorer
+
+  tokenUnfreeze:
+    adapter: tokenUnfreeze
+    summary: Unfreeze an identity's balance of a token. The signer must be allowed to unfreeze by the token's unfreeze rules. Sign with its CRITICAL authentication key.
+    verified: false
+    verificationNote: Not run yet.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, tokenPosition, frozenIdentityId]
+      properties:
+        dataContractId: *contract
+        tokenPosition: *position
+        frozenIdentityId: { type: string, format: identifier, title: Identity ID to unfreeze, description: The frozen identity to unfreeze. }
+        publicNote: *note
+    fixtures:
+      testnet:
+        - dataContractId: Afk9QSj9UDE14K1y9y3iSx6kUSm5LLmhbdAvPvWL4P2i
+          tokenPosition: 0
+          frozenIdentityId: HJDxtN6FJF3U3T9TMLWCqudfJ5VRkaUrxTsRp36djXAG
+          publicNote: Token unfreeze from the Evo SDK explorer
+
+  tokenDestroyFrozen:
+    adapter: tokenDestroyFrozen
+    summary: Destroy all tokens held by a frozen identity. Irreversible. The signer must be allowed to by the token's destroy-frozen-funds rules. Sign with its CRITICAL authentication key.
+    verified: false
+    verificationNote: Not run yet.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, tokenPosition, frozenIdentityId]
+      properties:
+        dataContractId: *contract
+        tokenPosition: *position
+        frozenIdentityId: { type: string, format: identifier, title: Identity ID whose frozen tokens to destroy, description: 'Must already be frozen. Its whole balance of this token is destroyed, permanently.' }
+        publicNote: *note
+    fixtures:
+      testnet:
+        - dataContractId: Afk9QSj9UDE14K1y9y3iSx6kUSm5LLmhbdAvPvWL4P2i
+          tokenPosition: 0
+          frozenIdentityId: HJDxtN6FJF3U3T9TMLWCqudfJ5VRkaUrxTsRp36djXAG
+          publicNote: Destroy frozen tokens from the Evo SDK explorer
+
+  tokenSetPriceForDirectPurchase:
+    adapter: tokenSetPriceForDirectPurchase
+    summary: Set, change or remove the single price for direct purchases of a token. The signer must be allowed to by the token's direct purchase pricing rules. Sign with its CRITICAL authentication key.
+    verified: false
+    verificationNote: Not run yet.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, tokenPosition]
+      properties:
+        dataContractId: *contract
+        tokenPosition: *position
+        price: { type: string, format: bigint, pattern: '^[0-9]+$', title: Price per token (credits), description: Credits for one token. Leave empty to remove the price and turn direct purchase off. Tiered prices are not supported by this form., x-placeholder: Leave empty to remove pricing }
+        publicNote: *note
+    fixtures:
+      testnet:
+        - dataContractId: Afk9QSj9UDE14K1y9y3iSx6kUSm5LLmhbdAvPvWL4P2i
+          tokenPosition: 0
+          price: '10'
+          publicNote: Set token price from the Evo SDK explorer
+
+  tokenDirectPurchase:
+    adapter: tokenDirectPurchase
+    summary: Buy tokens at the price the token has set for direct purchase, paid in credits by the signer identity. Sign with the buyer's CRITICAL authentication key.
+    verified: false
+    verificationNote: Not run yet.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, tokenPosition, amount, maxTotalCost]
+      properties:
+        dataContractId: *contract
+        tokenPosition: *position
+        amount: { type: string, format: bigint, pattern: '^[0-9]+$', title: Amount to purchase, description: Whole token units. Must be greater than zero. }
+        maxTotalCost: { type: string, format: bigint, pattern: '^[0-9]+$', title: Maximum total cost (credits), description: The most credits you agree to pay for the whole purchase. The purchase fails if the price is higher. }
+    fixtures:
+      testnet:
+        - dataContractId: Afk9QSj9UDE14K1y9y3iSx6kUSm5LLmhbdAvPvWL4P2i
+          tokenPosition: 0
+          amount: '1'
+          maxTotalCost: '10'
+
+  tokenClaim:
+    adapter: tokenClaim
+    summary: Claim the tokens the signer identity is owed from a token distribution. Sign with its CRITICAL authentication key.
+    verified: false
+    verificationNote: Not run yet.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, tokenPosition, distributionType]
+      properties:
+        dataContractId: *contract
+        tokenPosition: *position
+        distributionType: { type: string, enum: [perpetual, preProgrammed, oncePerIdentity], x-enumNames: [Perpetual, Pre-programmed, Once per identity], title: Distribution type }
+        publicNote: *note
+    fixtures:
+      testnet:
+        - dataContractId: Afk9QSj9UDE14K1y9y3iSx6kUSm5LLmhbdAvPvWL4P2i
+          tokenPosition: 0
+          distributionType: perpetual
+          publicNote: Token claim from the Evo SDK explorer
+
+  tokenEmergencyAction:
+    adapter: tokenEmergencyAction
+    summary: Pause or resume every transfer of a token. The signer must be allowed to by the token's emergency action rules. Sign with its CRITICAL authentication key.
+    verified: false
+    verificationNote: Not run yet.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, tokenPosition, action]
+      properties:
+        dataContractId: *contract
+        tokenPosition: *position
+        action: { type: string, enum: [pause, resume], x-enumNames: [Pause, Resume], title: Action type, description: 'pause stops all transfers of the token for every holder; resume lifts it.' }
+        publicNote: *note
+    fixtures:
+      testnet:
+        - dataContractId: Afk9QSj9UDE14K1y9y3iSx6kUSm5LLmhbdAvPvWL4P2i
+          tokenPosition: 0
+          action: pause
+          publicNote: Emergency action from the Evo SDK explorer
+
+  tokenConfigUpdate:
+    adapter: tokenConfigUpdate
+    summary: Update a token's maximum supply or whether minting can choose a destination. Sign with the authorized identity's CRITICAL authentication key. The SDK supports more configuration changes than this form.
+    verified: false
+    verificationNote: Not run yet.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, tokenPosition, configItemType]
+      properties:
+        dataContractId: *contract
+        tokenPosition: *position
+        configItemType: { type: string, enum: [max_supply, minting_allow_choosing_destination], x-enumNames: [Maximum supply, Allow minting to choose destination], title: Configuration change }
+        configValue: { type: string, format: bigint, pattern: '^[0-9]+$', title: Maximum supply, description: 'Used only for the "Maximum supply" change. Leave blank to remove the maximum supply.' }
+        allowChoosingDestination: { type: boolean, title: Allow minting to choose destination, description: 'Used only for (and required by) the "Allow minting to choose destination" change.' }
+        publicNote: *note
+    fixtures:
+      testnet:
+        - dataContractId: Afk9QSj9UDE14K1y9y3iSx6kUSm5LLmhbdAvPvWL4P2i
+          tokenPosition: 0
+          configItemType: max_supply
+          configValue: '1000000'
+          publicNote: Update max supply from the Evo SDK explorer
