@@ -30,7 +30,8 @@ export default defineConfig({
   projects: [
     { name: 'smoke', grepInvert: /@live|@signing/ },
     { name: 'live', grep: /@live/, grepInvert: /@signing/, retries: 2 },
-    { name: 'signing', grep: /@signing/, retries: 0, workers: 1, fullyParallel: false },
+    // No trace/screenshot/video for signing: a trace records filled values, i.e. the keys.
+    { name: 'signing', grep: /@signing/, retries: 0, workers: 1, fullyParallel: false, use: { trace: 'off', screenshot: 'off', video: 'off' } },
   ],
   webServer: process.env.PLAYWRIGHT_BASE_URL ? undefined : {
     // --ignore-lock keeps Astro 7 in the foreground: it otherwise backgrounds the preview server

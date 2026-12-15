@@ -177,6 +177,8 @@ operations:
 
   # ---- masternode votes (governance-voting.js): signed with the masternode voting key ----
   dpnsUsername:
+    # Signed with the masternode voting key from the form; there is no session identity signer.
+    safety: { sessionSigner: false }
     adapter: dpnsUsername
     summary: "Cast a vote for a contested DPNS username. Signed with the masternode's VOTING key (TRANSITION_AUTH_REQUIREMENTS: masternode ProTxHash + voting key WIF), entered in this form; the session signer is not used to sign the vote."
     verified: false
@@ -192,6 +194,8 @@ operations:
         voteChoice: { type: string, enum: [abstain, lock, towardsIdentity], x-enumNames: [Abstain, Lock, Towards identity] }
         targetIdentity: { type: string, format: identifier, description: Identity to vote for (only with Towards identity). }
   masternodeVote:
+    # Signed with the masternode voting key from the form; there is no session identity signer.
+    safety: { sessionSigner: false }
     adapter: masternodeVote
     summary: "Cast a vote for contested resources as a masternode. Signed with the masternode's VOTING key (TRANSITION_AUTH_REQUIREMENTS: masternode ProTxHash + voting key WIF), entered in this form; the session signer is not used to sign the vote."
     verified: false
@@ -210,6 +214,8 @@ operations:
         voteChoice: { type: string, enum: [abstain, lock, towardsIdentity], x-enumNames: [Abstain, Lock, Towards identity] }
         targetIdentity: { type: string, format: identifier, description: Identity to vote for (only with Towards identity). }
   decisionProposalVote:
+    # Signed with the masternode voting key from the form; there is no session identity signer.
+    safety: { sessionSigner: false }
     adapter: decisionProposalVote
     summary: "Cast a yes, no, or abstain vote on an active decision proposal. Requires protocol 15. Signed with the masternode's VOTING key (TRANSITION_AUTH_REQUIREMENTS: masternode ProTxHash + voting key WIF), entered in this form; the session signer is not used to sign the vote."
     verified: false
@@ -224,6 +230,8 @@ operations:
         proposalId: { type: string, format: identifier }
         voteChoice: { type: string, enum: ['yes', 'no', abstain], x-enumNames: ['Yes', 'No', Abstain] }
   multipleChoiceProposalVote:
+    # Signed with the masternode voting key from the form; there is no session identity signer.
+    safety: { sessionSigner: false }
     adapter: multipleChoiceProposalVote
     summary: "Cast a vote on an active multiple-choice proposal. Requires protocol 15. Signed with the masternode's VOTING key (TRANSITION_AUTH_REQUIREMENTS: masternode ProTxHash + voting key WIF), entered in this form; the session signer is not used to sign the vote."
     verified: false

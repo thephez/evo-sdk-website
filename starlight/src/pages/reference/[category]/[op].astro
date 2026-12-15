@@ -60,9 +60,13 @@ const headings = [
     {op.safety?.testnetOnly && <Badge text="Testnet only" variant="caution" />}
     {op.safety?.network === 'none' && <Badge text="Offline (no network)" variant="default" />}
     {op.status.tested && <Badge text="Tested" variant="success" />}
+    {op.status.verified === false && <Badge text="Not verified on testnet" variant="caution" />}
   </div>
 
   {op.summary && <p class="op-summary" data-pagefind-weight="5">{op.summary}</p>}
+  {op.status.verified === false && (
+    <p class="op-unverified" data-testid="op-unverified"><strong>Not verified on testnet.</strong> This adapter is ported from the existing site and unit-tested, but has not been seen to succeed against the network. {op.status.verificationNote}</p>
+  )}
   {op.status.runnable === 'no' && op.status.reason && (
     <p class="op-reason"><strong>Why it is not runnable here:</strong> {op.status.reason}</p>
   )}

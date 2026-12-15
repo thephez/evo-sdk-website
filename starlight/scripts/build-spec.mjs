@@ -117,7 +117,7 @@ export async function compileSpec() {
       legacyInputs: definition.inputs || [],
       example: definition.sdk_example || '',
       // `tested` means a generated live test runs it: it has a fixture, is runnable, and does not sign.
-      status: { documented: true, runnable, reason, tested: Boolean((extra?.fixtures || fixtures[operation.key]) && runnable !== 'no' && kind !== 'transition') },
+      status: { documented: true, runnable, reason, tested: Boolean((extra?.fixtures || fixtures[operation.key]) && runnable !== 'no' && kind !== 'transition'), ...(extra?.verified === false ? { verified: false, verificationNote: extra.verificationNote || '' } : {}) },
       safety: { signs: kind === 'transition', network: kind === 'wallet' || extra?.offline ? 'none' : 'required', testnetOnly: kind === 'transition', ...(extra?.safety || {}) },
       // Overlay fixtures win: an adapter's own form may name its inputs differently from the legacy form.
       fixtures: extra?.fixtures || fixtures[operation.key] || null,

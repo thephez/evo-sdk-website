@@ -66,7 +66,10 @@ runs locally, add `<id>: { offline: true }` to `overlay/explorer.yaml` (one line
    `fixtures`, and `kind: utility` / `offline: true` where they apply.
 
 Signing operations are testnet only, need the session signer, and always go through the confirm
-dialog; none of that is in the adapter.
+dialog; none of that is in the adapter. An operation with no identity signer (platform-address and
+asset-lock transitions sign with keys the form takes as `format: secret` inputs) sets
+`safety: { sessionSigner: false }` in its overlay entry: the signer panel is hidden and the adapter
+gets `signer: null`, but it stays testnet only and still needs the confirm step.
 
 ## Keys
 

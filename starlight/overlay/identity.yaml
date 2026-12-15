@@ -1,0 +1,187 @@
+# Identity and platform-address state transitions (adapters: src/lib/adapters/identity-*.js).
+# Same format as explorer.yaml. Every entry here signs: testnet only, confirm step, single-use
+# approval. Entries with `safety.sessionSigner: false` have no identity signer: they sign with the
+# keys entered in their own `format: secret` inputs (platform-address key, asset-lock one-time key,
+# new identity key), so the session signer panel is hidden for them.
+#
+#   verified / verificationNote   whether the adapter was broadcast on testnet through the explorer.
+operations:
+  # ---- session identity signs (identity id + WIF in the session signer panel) ----
+  addressTransferFromIdentity:
+    adapter: identityAddressTransferFromIdentity
+    summary: Transfer credits from an identity to a Platform address. Signed by the identity's TRANSFER key (session signer).
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [recipientAddress, amount]
+      properties:
+        recipientAddress: { type: string, description: 'Bech32m Platform address that receives the credits (tdash1… on testnet).' }
+        amount: { type: string, format: bigint, pattern: '^[0-9]+$', description: 'Credits to move from the identity balance (1 DASH = 100,000,000,000 credits).' }
+    fixtures:
+      testnet:
+        - recipientAddress: tdash1krt0z5hrcaphyuraxmk2h2ff8nyv5fmncsgf7evf
+          amount: '100000000'
+
+  identityCreditWithdrawal:
+    adapter: identityCreditWithdrawal
+    summary: Withdraw identity credits to a Dash Core (L1) address. Signed by the identity's TRANSFER key (or OWNER key) as the session signer. Irreversible.
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [amount]
+      properties:
+        amount: { type: string, format: bigint, pattern: '^[0-9]+$', description: 'Credits to withdraw. At Core fee 1 the minimum is 1,190,000 (1,000,000 floor + 190,000 Core fee).' }
+        toAddress: { type: string, description: 'Dash Core address on the selected network (y… on testnet). Optional.' }
+        coreFeePerByte: { type: number, description: 'Core (L1) fee per byte. Optional; the SDK default is 1.' }
+    fixtures:
+      testnet:
+        - amount: '1190000'
+          toAddress: yQW6TmUFef5CDyhEYwjoN8aUTMmKLYYNDm
+
+  identityUpdate:
+    adapter: identityUpdate
+    summary: Add keys to, or disable keys of, an identity. Signed by the identity's MASTER key (session signer); each ECDSA_SECP256K1 key added also signs its own registration, so its private key is required.
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        addPublicKeys:
+          type: array
+          x-widget: json
+          x-rows: 6
+          items: { type: object }
+          description: 'Keys to add, as a JSON array of { purpose, securityLevel, keyType (ECDSA_SECP256K1 | ECDSA_HASH160), isReadOnly?, totalBudget?, expiresAt?, contractBounds? }. Platform assigns key IDs after the highest existing one.'
+        addPublicKeyWifs: { type: string, format: secret, description: 'Private keys of the keys to add (WIF), comma-separated, one per key in the same order. Never shown in the code preview.' }
+        disablePublicKeys: { type: array, items: { type: number }, description: 'Key IDs to disable, comma-separated. Irreversible; master, critical authentication and transfer keys cannot be disabled.' }
+    fixtures:
+      testnet:
+        - addPublicKeys: [{ purpose: AUTHENTICATION, securityLevel: HIGH, keyType: ECDSA_SECP256K1, totalBudget: '1000000' }]
+
+  identityUpdateKeyLimits:
+    adapter: identityUpdateKeyLimits
+    summary: Raise the budget or extend the expiry of a budget-limited identity key. Signed by a MASTER key, or a CRITICAL authentication key without limits or contract bounds (session signer).
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [keyId]
+      properties:
+        keyId: { type: number, description: The budget-limited key to change. }
+        addBudget: { type: string, format: bigint, pattern: '^[0-9]+$', description: Credits added to the key's total budget. Optional if a new expiry is given. }
+        expiresAt: { type: string, format: bigint, pattern: '^[0-9]+$', description: New expiry in milliseconds since 1970, later than the current one. Optional if a budget is added. }
+    fixtures:
+      testnet:
+        - keyId: 5
+          addBudget: '2000000'
+
+  # ---- platform-address keys sign (no session signer) ----
+  addressTransfer:
+    adapter: identityAddressTransfer
+    summary: Transfer credits between Platform addresses. Signed by the sender address's private key, not by an identity key.
+    safety: { sessionSigner: false }
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [addressPrivateKeyWif, recipientAddress, amount]
+      properties:
+        senderAddress: { type: string, description: 'Bech32m sender address. Optional: derived from the private key, and checked against it when given.' }
+        addressPrivateKeyWif: { type: string, format: secret, description: Private key (WIF) of the sender Platform address. Signs the transfer; never shown in the code preview. }
+        recipientAddress: { type: string, description: Bech32m Platform address that receives the credits. }
+        amount: { type: string, format: bigint, pattern: '^[0-9]+$', description: Credits to send. The fee is taken from the sender address on top. }
+
+  addressTopUpIdentity:
+    adapter: identityAddressTopUpIdentity
+    summary: Top up an identity's balance from a Platform address. Signed by the address's private key, not by an identity key.
+    safety: { sessionSigner: false }
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [identityId, addressPrivateKeyWif, amount]
+      properties:
+        identityId: { type: string, format: identifier, description: The identity that receives the credits. }
+        senderAddress: { type: string, description: 'Bech32m sender address. Optional: derived from the private key, and checked against it when given.' }
+        addressPrivateKeyWif: { type: string, format: secret, description: Private key (WIF) of the sender Platform address. Never shown in the code preview. }
+        amount: { type: string, format: bigint, pattern: '^[0-9]+$', description: Credits to move to the identity. }
+
+  addressWithdraw:
+    adapter: identityAddressWithdraw
+    summary: Withdraw credits from a Platform address to a Dash Core (L1) address. Signed by the address's private key, not by an identity key. Irreversible.
+    safety: { sessionSigner: false }
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [addressPrivateKeyWif, amount, toAddress]
+      properties:
+        senderAddress: { type: string, description: 'Bech32m sender address. Optional: derived from the private key, and checked against it when given.' }
+        addressPrivateKeyWif: { type: string, format: secret, description: Private key (WIF) of the sender Platform address. Never shown in the code preview. }
+        amount: { type: string, format: bigint, pattern: '^[0-9]+$', description: 'Credits to withdraw. At Core fee 1 the minimum is 1,190,000.' }
+        toAddress: { type: string, description: Dash Core address on the selected network (y… on testnet). }
+        coreFeePerByte: { type: number, description: Core (L1) fee per byte. Optional; defaults to 1. }
+
+  addressCreateIdentity:
+    adapter: identityAddressCreateIdentity
+    summary: Create a new identity funded from a Platform address. Signed by the address's private key and by the new identity's MASTER key; no existing identity key is used.
+    safety: { sessionSigner: false }
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [addressPrivateKeyWif, amount, identityPrivateKeyWif]
+      properties:
+        senderAddress: { type: string, description: 'Bech32m sender address. Optional: derived from the private key, and checked against it when given.' }
+        addressPrivateKeyWif: { type: string, format: secret, description: Private key (WIF) of the funding Platform address. Never shown in the code preview. }
+        amount: { type: string, format: bigint, pattern: '^[0-9]+$', description: Credits from the address that fund the new identity. }
+        identityPrivateKeyWif: { type: string, format: secret, description: 'Private key (WIF) for the new identity''s only key: ID 0, AUTHENTICATION, MASTER, ECDSA_SECP256K1. Keep it: it controls the new identity.' }
+
+  # ---- asset-lock one-time key signs (no session signer); needs a funded L1 asset lock ----
+  identityTopUp:
+    adapter: identityTopUp
+    summary: 'Top up an identity from a Dash Core asset lock. Signed only by the asset lock''s one-time private key. Not yet verified on testnet: it needs a funded L1 asset lock transaction.'
+    safety: { sessionSigner: false }
+    verified: false
+    verificationNote: Needs an unused asset lock proof from a funded Core transaction; none was available. Argument shaping is unit-tested only.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [identityId, assetLockProof, assetLockPrivateKeyWif]
+      properties:
+        identityId: { type: string, format: identifier, description: The identity to top up. }
+        assetLockProof: { type: string, x-widget: textarea, description: Hex-encoded asset lock proof (instant or chain). Consumed by this transition. }
+        assetLockPrivateKeyWif: { type: string, format: secret, description: One-time private key (WIF) of the asset lock output. Never shown in the code preview. }
+
+  identityCreate:
+    adapter: identityCreate
+    summary: 'Create a new identity from a Dash Core asset lock. Signed by the asset lock''s one-time private key and the new identity''s MASTER key. Not yet verified on testnet: it needs a funded L1 asset lock transaction.'
+    safety: { sessionSigner: false }
+    verified: false
+    verificationNote: Needs an unused asset lock proof from a funded Core transaction; none was available. Argument shaping is unit-tested only.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [assetLockProof, assetLockPrivateKeyWif, identityPrivateKeyWif]
+      properties:
+        assetLockProof: { type: string, x-widget: textarea, description: Hex-encoded asset lock proof (instant or chain). The identity ID is derived from it; the lock is consumed. }
+        assetLockPrivateKeyWif: { type: string, format: secret, description: One-time private key (WIF) of the asset lock output. Never shown in the code preview. }
+        identityPrivateKeyWif: { type: string, format: secret, description: 'Private key (WIF) for the new identity''s only key: ID 0, AUTHENTICATION, MASTER, ECDSA_SECP256K1.' }
+
+  addressFundFromAssetLock:
+    adapter: identityAddressFundFromAssetLock
+    summary: 'Fund a Platform address from a Dash Core asset lock. Signed by the asset lock''s one-time private key and the recipient address''s key. Not yet verified on testnet: it needs a funded L1 asset lock transaction.'
+    safety: { sessionSigner: false }
+    verified: false
+    verificationNote: Needs an unused asset lock proof from a funded Core transaction; none was available. Argument shaping is unit-tested only.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [assetLockProof, assetLockPrivateKeyWif, recipientAddress, addressPrivateKeyWif]
+      properties:
+        assetLockProof: { type: string, x-widget: textarea, description: Hex-encoded asset lock proof (instant or chain). Consumed by this transition. }
+        assetLockPrivateKeyWif: { type: string, format: secret, description: One-time private key (WIF) of the asset lock output. Never shown in the code preview. }
+        recipientAddress: { type: string, description: Bech32m Platform address that receives the asset lock's value less the fee. }
+        addressPrivateKeyWif: { type: string, format: secret, description: Private key (WIF) of the recipient address; it signs the output. Never shown in the code preview. }
