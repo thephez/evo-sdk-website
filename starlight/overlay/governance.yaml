@@ -180,7 +180,7 @@ operations:
     adapter: dpnsUsername
     summary: "Cast a vote for a contested DPNS username. Signed with the masternode's VOTING key (TRANSITION_AUTH_REQUIREMENTS: masternode ProTxHash + voting key WIF), entered in this form; the session signer is not used to sign the vote."
     verified: false
-    verificationNote: "Needs a registered masternode voting key; the testnet keys available to this project belong to a regular identity, not a masternode."
+    verificationNote: "Needs a registered masternode voting key; none is available to this project. Tried 2026-12-15 on testnet with masternode 143dcd6a..f113 and a throwaway key: rejected with \"Public key 0 doesn't exist\" (no voter identity for that key)."
     inputSchema:
       type: object
       additionalProperties: false
@@ -195,7 +195,7 @@ operations:
     adapter: masternodeVote
     summary: "Cast a vote for contested resources as a masternode. Signed with the masternode's VOTING key (TRANSITION_AUTH_REQUIREMENTS: masternode ProTxHash + voting key WIF), entered in this form; the session signer is not used to sign the vote."
     verified: false
-    verificationNote: "Needs a registered masternode voting key; the testnet keys available to this project belong to a regular identity, not a masternode."
+    verificationNote: "Needs a registered masternode voting key; none is available to this project. Tried 2026-12-15 on testnet with masternode 143dcd6a..f113 and a throwaway key: rejected with \"Public key 0 doesn't exist\" (no voter identity for that key)."
     inputSchema:
       type: object
       additionalProperties: false
@@ -213,7 +213,7 @@ operations:
     adapter: decisionProposalVote
     summary: "Cast a yes, no, or abstain vote on an active decision proposal. Requires protocol 15. Signed with the masternode's VOTING key (TRANSITION_AUTH_REQUIREMENTS: masternode ProTxHash + voting key WIF), entered in this form; the session signer is not used to sign the vote."
     verified: false
-    verificationNote: "Needs a registered masternode voting key; the testnet keys available to this project belong to a regular identity, not a masternode."
+    verificationNote: "Needs a registered masternode voting key; none is available to this project. Tried 2026-12-15 on testnet with masternode 143dcd6a..f113 and a throwaway key: rejected with \"Public key 0 doesn't exist\" (no voter identity for that key)."
     inputSchema:
       type: object
       additionalProperties: false
@@ -227,7 +227,7 @@ operations:
     adapter: multipleChoiceProposalVote
     summary: "Cast a vote on an active multiple-choice proposal. Requires protocol 15. Signed with the masternode's VOTING key (TRANSITION_AUTH_REQUIREMENTS: masternode ProTxHash + voting key WIF), entered in this form; the session signer is not used to sign the vote."
     verified: false
-    verificationNote: "Needs a registered masternode voting key; the testnet keys available to this project belong to a regular identity, not a masternode."
+    verificationNote: "Needs a registered masternode voting key; none is available to this project. Tried 2026-12-15 on testnet with masternode 143dcd6a..f113 and a throwaway key: rejected with \"Public key 0 doesn't exist\" (no voter identity for that key)."
     inputSchema:
       type: object
       additionalProperties: false
@@ -244,7 +244,7 @@ operations:
     adapter: banUser
     summary: "Ban a target identity on a contract that enables bans. An active suspension is removed. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
     verified: false
-    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: targeting itself, rejected with \"Identity ... can not moderate itself\"."
     inputSchema:
       type: object
       additionalProperties: false
@@ -257,7 +257,7 @@ operations:
     adapter: unbanUser
     summary: "Remove a target identity from a contract banlist. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
     verified: false
-    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: rejected with \"Identity ... is not the owner or a moderator of contract ...\"."
     inputSchema:
       type: object
       additionalProperties: false
@@ -269,7 +269,7 @@ operations:
     adapter: suspendUser
     summary: "Suspend a target identity until the specified block time. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
     verified: false
-    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: targeting itself, rejected with \"Identity ... can not moderate itself\"."
     inputSchema:
       type: object
       additionalProperties: false
@@ -283,7 +283,7 @@ operations:
     adapter: unsuspendUser
     summary: "End a target identity’s suspension on the contract. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
     verified: false
-    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: targeting itself, rejected with \"Identity ... can not moderate itself\"."
     inputSchema:
       type: object
       additionalProperties: false
@@ -295,7 +295,7 @@ operations:
     adapter: warnUser
     summary: "Add a warning for a target identity on a contract that enables warnings. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
     verified: false
-    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: rejected with \"Identity ... is not the owner or a moderator of contract ...\"."
     inputSchema:
       type: object
       additionalProperties: false
@@ -308,7 +308,7 @@ operations:
     adapter: clearUserWarnings
     summary: "Clear all warnings for the target identity on the contract. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
     verified: false
-    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: rejected with \"Identity ... is not the owner or a moderator of contract ...\"."
     inputSchema:
       type: object
       additionalProperties: false
@@ -320,7 +320,7 @@ operations:
     adapter: moderatorDeleteDocument
     summary: "Delete a document within the document type’s moderator deletion window. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
     verified: false
-    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: rejected with \"Identity ... is not the owner or a moderator of contract ...\"."
     inputSchema:
       type: object
       additionalProperties: false
@@ -334,7 +334,7 @@ operations:
     adapter: moderatorDeleteSettledDocument
     summary: "Propose a seated team action to delete a document past its moderator deletion window. The proposal counts as the first approval. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
     verified: false
-    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: rejected with \"Document type post ... does not let the moderators delete a settled document: it sets no moderatorAbilities.deleteSettled\"."
     inputSchema:
       type: object
       additionalProperties: false
@@ -348,7 +348,7 @@ operations:
     adapter: moderatorApproveTeamAction
     summary: "Approve an open moderation team action. The final required approval executes the action. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
     verified: false
-    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: rejected with \"No team action ... was proposed on contract ...\"."
     inputSchema:
       type: object
       additionalProperties: false
@@ -360,7 +360,7 @@ operations:
     adapter: moderatorRestoreDocument
     summary: "Restore a document from its pre-deletion snapshot within one week of a moderator deletion that kept a removal record. Settled team deletions are permanent. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
     verified: false
-    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: a placeholder snapshot is refused locally (\"Invalid document snapshot: ... too small\"); a real one needs a prior moderator deletion."
     inputSchema:
       type: object
       additionalProperties: false
@@ -373,7 +373,7 @@ operations:
     adapter: moderatorChangeDocumentFields
     summary: "Change top-level fields reserved for moderators by the document type. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
     verified: false
-    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: rejected with \"Field hidden of documents of type post ... can not be changed by moderators\"."
     inputSchema:
       type: object
       additionalProperties: false
@@ -388,7 +388,7 @@ operations:
     adapter: claimFees
     summary: "Claim an eligible contract fee pot once per epoch. Requires protocol 14. Signed by the session signer: the acting identity (contract owner or seated moderator) with an enabled, unbounded CRITICAL AUTHENTICATION key (TRANSITION_AUTH_REQUIREMENTS: moderator identity + private key)."
     verified: false
-    verificationNote: "Needs a contract with moderation enabled where the signer is the owner or a seated moderator; the test identity holds no such seat."
+    verificationNote: "Needs a moderated contract where the signer is the owner or a seated moderator; the test identity holds no such seat. Tried 2026-12-15 on testnet against the moderated contract xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq: rejected with \"Identity ... is not a recipient of the owner fee pot of contract ... and can not claim it\"."
     inputSchema:
       type: object
       additionalProperties: false
