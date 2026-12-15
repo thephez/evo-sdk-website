@@ -2,6 +2,7 @@
 // the network selector, the lazy SDK download and the sandboxed iframe that runs user code.
 import sandboxRuntime from './sandbox-runtime.js?raw';
 import { encodeCode, readUrlState, retargetNetwork } from './url-state.js';
+import { fetchBundle } from '../lib/sdk-loader.js';
 
 const BASE = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
 const SDK_PATH = `${BASE}sdk/evo-sdk.module.js`;
@@ -13,31 +14,21 @@ function $(root, testid) {
 // --- SDK download (once per page, only when Run is first pressed) --------------------------------
 let sdkPromise = null;
 
-async function fetchSdk(onProgress, expectedBytes) {
-  const response = await fetch(SDK_PATH);
-  if (!response.ok) throw new Error(`Could not download the SDK (${response.status} ${response.statusText})`);
-  const total = Number(response.headers.get('content-length')) || expectedBytes || 0;
-  if (!response.body) {
-    const blob = await response.blob();
-    onProgress(blob.size, blob.size);
-    return blob;
-  }
-  const reader = response.body.getReader();
-  const chunks = [];
-  let loaded = 0;
-  onProgress(0, total);
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    loaded += value.byteLength;
-    onProgress(loaded, total);
-  }
-  return new Blob(chunks, { type: 'text/javascript' });
+// Shares the explorer's loader, so the bundle is read from the same version-keyed Cache API entry
+// and a visitor who has run anything in the explorer does not download it again here.
+async function fetchSdk(onProgress, expectedBytes, version) {
+  const { blob, store } = await fetchBundle({
+    url: SDK_PATH, version, expectedBytes,
+    onProgress: ({ received, total }) => onProgress(received, total),
+  });
+  // The import happens inside the sandbox, so "it imported" is not observable here; only keep a
+  // download whose size is exactly the bundle the spec was built with.
+  if (!expectedBytes || blob.size === expectedBytes) await store();
+  return blob;
 }
 
-function loadSdk(onProgress, expectedBytes) {
-  if (!sdkPromise) sdkPromise = fetchSdk(onProgress, expectedBytes).catch((err) => { sdkPromise = null; throw err; });
+function loadSdk(onProgress, expectedBytes, version) {
+  if (!sdkPromise) sdkPromise = fetchSdk(onProgress, expectedBytes, version).catch((err) => { sdkPromise = null; throw err; });
   return sdkPromise;
 }
 
@@ -180,7 +171,7 @@ export function initPlayground(root) {
       const sdk = await loadSdk((loaded, total) => {
         if (total) { progress.max = total; progress.value = Math.min(loaded, total); } else { progress.removeAttribute('value'); }
         progressLabel.textContent = total ? `${formatBytes(loaded)} of ${formatBytes(total)}` : formatBytes(loaded);
-      }, data.sdkBytes);
+      }, data.sdkBytes, data.sdkVersion);
       progress.hidden = true;
       progressLabel.textContent = '';
       if (current.cancelled) return;

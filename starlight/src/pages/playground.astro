@@ -22,6 +22,7 @@ const pageData = {
   defaultScript: legacy.defaultScript,
   formatterSource: legacy.formatterSource,
   sdkBytes: sdk.bundleBytes || 0,
+  sdkVersion: sdk.version || '',
 };
 // `</` would end the JSON <script> early.
 const pageDataJson = JSON.stringify(pageData).replace(/</g, '\\u003c');
