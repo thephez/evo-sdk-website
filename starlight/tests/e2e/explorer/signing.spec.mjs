@@ -18,7 +18,10 @@ const fixture = testData.stateTransitionParameters.identity.identityCreditTransf
 test('identityCreditTransfer signs and broadcasts on testnet after confirmation @signing', async ({ page }) => {
   test.skip(!ENV_FILE, 'EVO_TEST_ENV_FILE is not set');
   test.fixme(!ready('explorer') || !ready('reference'), pending('explorer'));
-  const key = loadSecrets().TEST_PRIVATE_KEY_TRANSFER;
+  const secrets = loadSecrets();
+  const key = secrets.TEST_PRIVATE_KEY_TRANSFER;
+  // The keys in the env file belong to TEST_IDENTITY_ID when it is set (not always the fixture's sender).
+  const senderId = secrets.TEST_IDENTITY_ID || fixture.identityId;
   test.skip(!key, 'TEST_PRIVATE_KEY_TRANSFER is not set in EVO_TEST_ENV_FILE');
 
   const root = await openOperation(page, { slug: operation.slug, operationId: operation.id });
@@ -26,7 +29,7 @@ test('identityCreditTransfer signs and broadcasts on testnet after confirmation 
   const { inputs, unmapped } = mapFixture(operation, { recipientId: fixture.recipientId, amount: fixture.amount });
   expect(unmapped).toEqual([]);
   await fillInputs(root, inputs);
-  await root.getByTestId('explorer-signer-identity').fill(fixture.identityId);
+  await root.getByTestId('explorer-signer-identity').fill(senderId);
   await root.getByTestId('explorer-signer-key').fill(key);
 
   await root.getByTestId('explorer-run').click();
