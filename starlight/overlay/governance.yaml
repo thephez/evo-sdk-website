@@ -1,0 +1,176 @@
+# Governance family overlay: class-input queries, masternode voting and contract moderation.
+# Same format as explorer.yaml. Adapters live in src/lib/adapters/governance-*.js.
+operations:
+  # ---- read-only queries whose SDK inputs are classes / query objects (governance-queries.js) ----
+  getDocumentHistory:
+    adapter: getDocumentHistory
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, documentTypeName, documentId]
+      properties:
+        dataContractId: { type: string, format: identifier }
+        documentTypeName: { type: string }
+        documentId: { type: string, format: identifier }
+        startAtMs: { type: string, format: bigint, pattern: '^[0-9]+$', description: 'Inclusive lower time bound (epoch ms). Supply at most one selector: start at time, start at revision, exact revision, or start after.' }
+        startAtRevision: { type: string, format: bigint, pattern: '^[0-9]+$', description: Inclusive lower revision bound. }
+        revision: { type: string, format: bigint, pattern: '^[0-9]+$', description: One exact revision. }
+        startAfterTimeMs: { type: string, format: bigint, pattern: '^[0-9]+$', description: 'Exclusive cursor, time part: the timeMs of the last entry of the previous page. Needs the revision part too.' }
+        startAfterRevision: { type: string, format: bigint, pattern: '^[0-9]+$', description: 'Exclusive cursor, revision part: the revision of the last entry of the previous page.' }
+        limit: { type: number, description: Maximum entries to return. }
+    # The legacy query fixture (tests/e2e/fixtures/test-data.js) maps onto these names unchanged.
+
+  getYesNoVotePollState:
+    adapter: getYesNoVotePollState
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [votePoll]
+      properties:
+        votePoll: { type: object, x-widget: json, x-rows: 6, description: 'VotePoll JSON (a yesNoVotePoll), as returned by the proposal vote-poll queries. Built with VotePoll.fromJSON.' }
+
+  getMasternodeYesNoVote:
+    adapter: getMasternodeYesNoVote
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [proTxHash, votePoll]
+      properties:
+        proTxHash: { type: string, format: identifier, description: 'The masternode ProTxHash (hex) or its identifier.' }
+        votePoll: { type: object, x-widget: json, x-rows: 6, description: VotePoll JSON (a yesNoVotePoll). Built with VotePoll.fromJSON. }
+
+  getGroupMembers:
+    adapter: getGroupMembers
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, groupContractPosition]
+      properties:
+        dataContractId: { type: string, format: identifier }
+        groupContractPosition: { type: number, description: The group's position in the contract. }
+        memberIds: { type: array, items: { type: string, format: identifier }, description: Only these members (optional). }
+        startAtMemberId: { type: string, format: identifier, description: Pagination cursor (optional). }
+        limit: { type: number }
+    # Overlay fixture: the legacy fixture's `count` key was never read by the old form.
+    fixtures:
+      testnet:
+        - dataContractId: 49PJEnNx7ReCitzkLdkDNr4s6RScGsnNexcdSZJ1ph5N
+          groupContractPosition: 0
+          limit: 100
+
+  getIdentityGroups:
+    adapter: getIdentityGroups
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [identityId]
+      properties:
+        identityId: { type: string, format: identifier }
+        memberDataContracts: { type: array, items: { type: string, format: identifier }, description: Contracts to check membership in (optional). }
+        ownerDataContracts: { type: array, items: { type: string, format: identifier }, description: Contracts to check ownership of (optional). }
+        moderatorDataContracts: { type: array, items: { type: string, format: identifier }, description: Contracts to check moderator seats in (optional). }
+    fixtures:
+      testnet:
+        - identityId: 5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk
+
+  # ---- encrypted fields and private contact requests (governance-private.js); nothing broadcasts ----
+  getEncryptedPropertyEnvelope:
+    adapter: getEncryptedPropertyEnvelope
+    kind: utility
+    offline: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContract, document, property]
+      properties:
+        dataContract: { type: object, x-widget: json, x-rows: 8, description: DataContract JSON whose document type declares encryptedFor on the property. }
+        document: { type: object, x-widget: json, x-rows: 8, description: Document JSON holding the ciphertext and both key-ID properties. }
+        property: { type: string, description: The property declaring encryptedFor; dotted when nested. }
+    # The same public test vectors as tests/e2e/fixtures/test-data.js `sdkUtilities.encryptedFor`.
+    fixtures:
+      testnet:
+        - dataContract:
+            $formatVersion: '1'
+            id: 9nzpvjVSStUrhkEs3eNHw2JYpcNoLh1MjmqW45QiyjSa
+            ownerId: HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA
+            version: 1
+            documentSchemas:
+              note:
+                type: object
+                properties:
+                  recipientId: { type: array, byteArray: true, minItems: 32, maxItems: 32, contentMediaType: application/x.dash.dpp.identifier, position: 0 }
+                  message:
+                    type: array
+                    byteArray: true
+                    minItems: 32
+                    maxItems: 4096
+                    position: 1
+                    encryptedFor: { recipient: recipientId, recipientKey: recipientKeyIndex, senderKey: senderKeyIndex, scheme: ecdh-secp256k1-aes256-cbc }
+                  senderKeyIndex: { type: integer, minimum: 0, maximum: 4294967295, position: 2 }
+                  recipientKeyIndex: { type: integer, minimum: 0, maximum: 4294967295, position: 3 }
+                required: [recipientId, message, senderKeyIndex, recipientKeyIndex]
+                additionalProperties: false
+          document:
+            $id: HV8wAH6R4t4zR6FdyBMTxPbNuxKnZciUJgV98ra1kNHY
+            $ownerId: HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA
+            $type: note
+            $dataContractId: 9nzpvjVSStUrhkEs3eNHw2JYpcNoLh1MjmqW45QiyjSa
+            $revision: 1
+            recipientId: GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec
+            message: zzr6W3mNHfRLkJWcQnShQoOh6xRjJoyHF4ICzOvxsykgnwaM0dDZ+bM8hXjfkgCT6qareuUGgjUoEcAweCmG4A==
+            senderKeyIndex: 3
+            recipientKeyIndex: 4
+          property: message
+
+  sealPrivateContactRequest:
+    adapter: sealPrivateContactRequest
+    kind: utility
+    summary: "Seal a DashPay private contact request entry that only the recipient can open, signed with one of the sender's HIGH or CRITICAL authentication keys. Nothing is broadcast: the result is the entry bytes (appending it is paid from the shielded pool and is not supported here). Identities given as IDs are fetched from Platform; Identity JSON is used as is."
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [senderIdentity, senderEncryptionKeyId, senderEncryptionPrivateKeyWif, signingPrivateKeyWif, recipientIdentity, recipientKeyId, accountReference, extendedPublicKey]
+      properties:
+        senderIdentity: { type: string, x-widget: textarea, title: Sender identity (ID or JSON), description: An identity ID (fetched) or an Identity JSON snapshot. }
+        senderEncryptionKeyId: { type: number, description: "ID of the sender's ENCRYPTION key." }
+        senderEncryptionPrivateKeyWif: { type: string, format: secret, title: Sender encryption private key (WIF), description: Private half of the sender ENCRYPTION key. Used locally; never shown in the code preview. }
+        signingPrivateKeyWif: { type: string, format: secret, title: Sender signing private key (WIF), description: "Private half of one of the sender's HIGH or CRITICAL AUTHENTICATION keys. Used locally; never shown in the code preview." }
+        recipientIdentity: { type: string, x-widget: textarea, title: Recipient identity (ID or JSON), description: An identity ID (fetched) or an Identity JSON snapshot. }
+        recipientKeyId: { type: number, description: "ID of the recipient's DECRYPTION key." }
+        accountReference: { type: number, description: DashPay account reference (u32). }
+        extendedPublicKey: { type: string, description: The 69-byte extended public key, hex or base64. }
+        accountLabel: { type: string, description: Optional account label. }
+        autoAcceptProof: { type: string, description: Optional auto-accept proof, hex or base64. }
+        shieldedAddress: { type: string, description: Optional 43-byte shielded address, hex or base64. }
+    # Synthetic identities and keys (private keys 0x33..33, 0x44..44), the public vectors of
+    # tests/e2e/fixtures/test-data.js `sdkUtilities.contactRequest`. Not funded identities.
+    fixtures:
+      testnet:
+        - senderIdentity: '{"$formatVersion":"0","id":"HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA","balance":0,"revision":0,"publicKeys":[{"$formatVersion":"0","id":0,"purpose":0,"securityLevel":0,"type":0,"readOnly":false,"data":"AjxyrdtP3wmvlPDJTX/pKjhqfnDPih2FkWOGuyU1x7Gx"},{"$formatVersion":"0","id":1,"purpose":0,"securityLevel":2,"type":0,"readOnly":false,"data":"AjxyrdtP3wmvlPDJTX/pKjhqfnDPih2FkWOGuyU1x7Gx"},{"$formatVersion":"0","id":2,"purpose":1,"securityLevel":2,"type":0,"readOnly":false,"data":"AywLfPlTJKB9BTmLJAF03Awr5ETZaxWapsf3seZoaAmR"}]}'
+          senderEncryptionKeyId: 2
+          senderEncryptionPrivateKeyWif: cPsQLM9hpajxtHEfKfSYMBEfkJ51jvgLMJWrR9tz9dFu6sWhAEFf
+          signingPrivateKeyWif: cPJEAQPn5NYgtNy9HXR1q2q6vw4EghTgjscBFFseT4UT9gbpoDY9
+          recipientIdentity: '{"$formatVersion":"0","id":"GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec","balance":0,"revision":0,"publicKeys":[{"$formatVersion":"0","id":0,"purpose":0,"securityLevel":0,"type":0,"readOnly":false,"data":"A1q0aJ5ACkoWDPAc1EcwhFpUdo34VH3N8HPZZPEJ8Yww"},{"$formatVersion":"0","id":1,"purpose":2,"securityLevel":2,"type":0,"readOnly":false,"data":"AprCAzXrOHaNIFK+HbvDyPYXhAdFjlHmtK0i8dkXWIlb"}]}'
+          recipientKeyId: 1
+          accountReference: 0
+          extendedPublicKey: '000707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707'
+          accountLabel: E2E
+
+  scanPrivateContactRequests:
+    adapter: scanPrivateContactRequests
+    kind: utility
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [startPosition]
+      properties:
+        startPosition: { type: string, format: bigint, pattern: '^[0-9]+$', description: Position in the store to read from (0 for the start). }
+        recipientIdentityId: { type: string, format: identifier, description: 'Recipient bundle (optional): identity ID, key ID and private key together, or none.' }
+        recipientKeyId: { type: number, description: "The recipient's DECRYPTION key ID." }
+        recipientPrivateKeyWif: { type: string, format: secret, description: Private half of that key (WIF). Used locally; never shown in the code preview. }
+        senderIdentityId: { type: string, format: identifier, description: 'Sender bundle (optional): identity ID, key ID and private key together, or none.' }
+        senderKeyId: { type: number, description: "The sender's ENCRYPTION key ID." }
+        senderPrivateKeyWif: { type: string, format: secret, description: Private half of that key (WIF). Used locally; never shown in the code preview. }
+    fixtures:
+      testnet:
+        - startPosition: '0'

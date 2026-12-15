@@ -119,7 +119,8 @@ export async function compileSpec() {
       // `tested` means a generated live test runs it: it has a fixture, is runnable, and does not sign.
       status: { documented: true, runnable, reason, tested: Boolean((extra?.fixtures || fixtures[operation.key]) && runnable !== 'no' && kind !== 'transition') },
       safety: { signs: kind === 'transition', network: kind === 'wallet' || extra?.offline ? 'none' : 'required', testnetOnly: kind === 'transition', ...(extra?.safety || {}) },
-      fixtures: fixtures[operation.key] || extra?.fixtures || null,
+      // Overlay fixtures win: an adapter's own form may name its inputs differently from the legacy form.
+      fixtures: extra?.fixtures || fixtures[operation.key] || null,
       overlay: extra || null,
     };
   });
