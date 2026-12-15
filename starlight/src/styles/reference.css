@@ -38,3 +38,5 @@ a.coverage-tile { display: block; text-decoration: none; color: inherit; }
 a.coverage-tile:hover { border-color: var(--sl-color-accent); }
 .coverage-text { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
 .stats-footnote { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+.coverage-table td:last-child { min-width: 14rem; }
+.coverage-table td:nth-child(n + 2):nth-child(-n + 4) { text-align: center; }
