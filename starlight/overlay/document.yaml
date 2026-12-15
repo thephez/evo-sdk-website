@@ -1,0 +1,241 @@
+# Document, DPNS-document and data contract state transitions (family "document").
+# Same format as overlay/explorer.yaml. Adapters: src/lib/adapters/document-*.js, helpers in
+# shared-document.js. Every operation here signs with the session signer: testnet only, confirm
+# dialog, single-use approval (src/lib/run.js).
+#
+# Key requirements (legacy TRANSITION_AUTH_REQUIREMENTS + transition-auth.js): the session WIF must
+# be an enabled AUTHENTICATION key of the session identity, at CRITICAL, HIGH or MEDIUM security
+# level for documents and DPNS (the document type may demand a higher level), and at CRITICAL or HIGH for data contract create / update.
+#
+# verified / verificationNote: whether the adapter was driven end to end on testnet through the
+# explorer (see tests/e2e/explorer/signing-document.spec.mjs).
+operations:
+  documentReplace:
+    adapter: documentReplace
+    summary: >-
+      Replace the properties of a document you own. The explorer loads the stored document, raises
+      its revision by one and sends the new property set. Sign with an enabled AUTHENTICATION key
+      (CRITICAL, HIGH or MEDIUM, as the document type requires) of the owner identity.
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, documentTypeName, documentId, properties]
+      properties:
+        dataContractId: { type: string, format: identifier }
+        documentTypeName: { type: string }
+        documentId: { type: string, format: identifier, description: A document owned by the session signer identity. }
+        properties: { type: object, x-widget: json, description: 'The complete new property set (JSON). Properties left out are removed.' }
+    fixtures:
+      testnet:
+        - dataContractId: 5kMgvQ9foEQ9TzDhz5jvbJ9Lhv5qqBpUeYEezHNEa6Ti
+          documentTypeName: note
+          documentId: Dy19ZeYPpqbEDcpsPcLwkviY5GZqT7yJL2EY4YfxTYjn
+          properties: { message: Updated document message from the Evo SDK explorer }
+
+  documentDelete:
+    adapter: documentDelete
+    summary: >-
+      Delete a document you own. Sign with an enabled AUTHENTICATION key (CRITICAL, HIGH or MEDIUM,
+      as the document type requires) of the owner identity.
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, documentTypeName, documentId]
+      properties:
+        dataContractId: { type: string, format: identifier }
+        documentTypeName: { type: string }
+        documentId: { type: string, format: identifier, description: A document owned by the session signer identity. }
+
+  documentTransfer:
+    adapter: documentTransfer
+    summary: >-
+      Transfer ownership of a document you own to another identity. The document type must be
+      transferable. Sign with an enabled AUTHENTICATION key (CRITICAL, HIGH or MEDIUM, as the
+      document type requires) of the current owner.
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, documentTypeName, documentId, recipientId]
+      properties:
+        dataContractId: { type: string, format: identifier }
+        documentTypeName: { type: string }
+        documentId: { type: string, format: identifier, description: A document owned by the session signer identity. }
+        recipientId: { type: string, format: identifier, description: The identity that becomes the owner. }
+    fixtures:
+      testnet:
+        - dataContractId: HdRFTcxgwPSVgzdy6MTYutDLJdbpfLMXwuBaYLYKMVHv
+          documentTypeName: card
+          documentId: EypPkQLgT6Jijht7NYs4jmK5TGzkNd1Z4WrQdH1hND59
+          recipientId: 7XcruVSsGQVSgTcmPewaE4tXLutnW1F6PXxwMbo8GYQC
+
+  documentPurchase:
+    adapter: documentPurchase
+    summary: >-
+      Buy a document another identity has listed for sale; the session identity is the buyer and
+      pays the listed price to the owner. Sign with an enabled AUTHENTICATION key (CRITICAL, HIGH
+      or MEDIUM, as the document type requires) of the buyer identity.
+    verified: false
+    verificationNote: >-
+      Not run on testnet: buying needs a second identity with keys (the seller cannot buy its own
+      document) and the test env file holds keys for one identity only. Argument shaping is unit-tested.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, documentTypeName, documentId, price]
+      properties:
+        dataContractId: { type: string, format: identifier }
+        documentTypeName: { type: string }
+        documentId: { type: string, format: identifier, description: A document listed for sale by another identity. }
+        price: { type: string, format: bigint, pattern: '^[0-9]+$', description: 'The listed price in credits. It must match the listing exactly.' }
+    fixtures:
+      testnet:
+        - dataContractId: HdRFTcxgwPSVgzdy6MTYutDLJdbpfLMXwuBaYLYKMVHv
+          documentTypeName: card
+          documentId: EypPkQLgT6Jijht7NYs4jmK5TGzkNd1Z4WrQdH1hND59
+          price: '1000'
+
+  documentSetPrice:
+    adapter: documentSetPrice
+    summary: >-
+      Set or change the sale price of a document you own. The document type must be tradeable
+      (tradeMode 1). A price of 0 does not take the document off sale: anyone can then buy it for
+      0 credits. Sign with an enabled AUTHENTICATION key (CRITICAL, HIGH or MEDIUM, as the document
+      type requires) of the owner identity.
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, documentTypeName, documentId, price]
+      properties:
+        dataContractId: { type: string, format: identifier }
+        documentTypeName: { type: string }
+        documentId: { type: string, format: identifier, description: A document owned by the session signer identity. }
+        price: { type: string, format: bigint, pattern: '^[0-9]+$', description: 'Price in credits (1 DASH = 100,000,000,000 credits).' }
+    fixtures:
+      testnet:
+        - dataContractId: HdRFTcxgwPSVgzdy6MTYutDLJdbpfLMXwuBaYLYKMVHv
+          documentTypeName: card
+          documentId: EypPkQLgT6Jijht7NYs4jmK5TGzkNd1Z4WrQdH1hND59
+          price: '1000'
+
+  documentErase:
+    adapter: documentErase
+    summary: >-
+      Irreversible. Permanently erase one history chunk of an already deleted document of an
+      erasable type (protocol 15). The document owner must sign the first erase; any funded identity
+      can sign the ones after it. Sign with an enabled AUTHENTICATION key (CRITICAL, HIGH or MEDIUM)
+      of the session identity.
+    verified: false
+    verificationNote: >-
+      Not run on testnet: needs a deleted document of an erasable document type with retained
+      history, which no fixture provides. Argument shaping is unit-tested.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, documentTypeName, documentId, ownerId, confirmErase]
+      properties:
+        dataContractId: { type: string, format: identifier }
+        documentTypeName: { type: string }
+        documentId: { type: string, format: identifier, description: The deleted document whose history is erased. }
+        ownerId: { type: string, format: identifier, description: The identity that owned the document. }
+        confirmErase: { type: boolean, description: I confirm that erasing document history is irreversible. }
+
+  dpnsRegister:
+    adapter: documentDpnsRegister
+    summary: >-
+      Register a DPNS username for the session identity. The SDK submits the preorder and the
+      domain document. A contested name (3-19 characters of letters, hyphens and the digits 0/1)
+      joins a vote instead. Sign with an enabled AUTHENTICATION key (CRITICAL, HIGH or MEDIUM,
+      as the DPNS contract requires) of the identity.
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [label]
+      properties:
+        label: { type: string, description: 'The name without ".dash", e.g. alice.' }
+        contestFund: { type: string, format: bigint, pattern: '^[0-9]+$', description: 'Maximum contest fund in credits (contested names only). Leave blank to let the SDK read the amount needed to join the contest.' }
+
+  dpnsDeleteName:
+    adapter: documentDpnsDeleteName
+    summary: >-
+      Delete a non-contested DPNS name the session identity owns and release it for anyone to
+      register (protocol 15). Sign with an enabled AUTHENTICATION key (CRITICAL, HIGH or MEDIUM, as the DPNS contract requires) of the owner.
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, description: 'alice or alice.dash' }
+
+  dpnsTombstoneName:
+    adapter: documentDpnsTombstoneName
+    summary: >-
+      Irreversible. Delete a DPNS name the session identity owns and block it from ever being
+      registered again; the only way to give up a contested name (protocol 15). Sign with an
+      enabled AUTHENTICATION key (CRITICAL, HIGH or MEDIUM, as the DPNS contract requires) of the owner.
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [name, confirmTombstone]
+      properties:
+        name: { type: string, description: 'alice or alice.dash' }
+        confirmTombstone: { type: boolean, description: I confirm that tombstoning is irreversible. }
+
+  dataContractCreate:
+    adapter: documentContractCreate
+    summary: >-
+      Publish a new data contract owned by the session identity. Sign with an enabled
+      AUTHENTICATION key at CRITICAL or HIGH security level of the identity.
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [documentSchemas]
+      properties:
+        documentSchemas: { type: object, x-widget: json, x-rows: 8, description: 'Document types keyed by name (JSON Schema per type, with "position" on each property).' }
+        tokens: { type: object, x-widget: json, description: 'Optional token configurations keyed by position.' }
+        canBeDeleted: { type: boolean }
+        readonly: { type: boolean }
+        keepsHistory: { type: boolean }
+        documentsKeepHistoryContractDefault: { type: boolean }
+        documentsMutableContractDefault: { type: boolean, description: Not set means true. }
+        documentsCanBeDeletedContractDefault: { type: boolean, description: Not set means true. }
+    fixtures:
+      testnet:
+        - documentSchemas:
+            note:
+              type: object
+              properties:
+                message: { type: string, maxLength: 256, position: 0, description: Evo SDK explorer contract create test }
+              additionalProperties: false
+
+  dataContractUpdate:
+    adapter: documentContractUpdate
+    summary: >-
+      Publish the next version of a data contract the session identity owns, adding document types
+      or changing existing ones in backward-compatible ways. Sign with an enabled AUTHENTICATION key
+      at CRITICAL or HIGH security level of the owner.
+    verified: true
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [dataContractId, newDocumentSchemas]
+      properties:
+        dataContractId: { type: string, format: identifier, description: A contract owned by the session signer identity. }
+        newDocumentSchemas: { type: object, x-widget: json, x-rows: 8, description: 'Document types to add, or to replace by name (JSON).' }
+    fixtures:
+      testnet:
+        - dataContractId: 5kMgvQ9foEQ9TzDhz5jvbJ9Lhv5qqBpUeYEezHNEa6Ti
+          newDocumentSchemas:
+            note:
+              type: object
+              properties:
+                message: { type: string, position: 0 }
+                author: { type: string, position: 1 }
+              additionalProperties: false
