@@ -14,7 +14,7 @@ export function fakeExplorerHtml(operation) {
   }).join('\n');
   const proof = operation.proof?.supported ? '<label>proof <input type="checkbox" data-testid="explorer-proof"></label>' : '';
   return `<!doctype html><meta charset="utf-8"><title>fake ${esc(operation.id)}</title>
-<div data-testid="explorer" data-operation="${esc(operation.id)}">
+<div data-testid="explorer" data-operation="${esc(operation.id)}" data-hydrated="true">
 <select data-testid="explorer-network"><option>testnet</option><option>mainnet</option></select>
 ${controls}
 ${proof}

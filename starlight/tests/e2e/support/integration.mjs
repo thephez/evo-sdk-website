@@ -3,7 +3,7 @@
 // EVO_INTEGRATION=explorer,reference,... to try early). Each pending test calls
 // `test.fixme(!ready('<feature>'), ...)`, so it shows as "fixme" in the report until switched on.
 export const INTEGRATION = {
-  explorer: false, // src/components/explorer/** island implementing the README DOM contract
+  explorer: true, // src/components/explorer/** island implementing the README DOM contract
   reference: true, // src/pages/reference/** one page per operation (<slug>/)
   llms: true, // /llms.txt and /llms-full.txt endpoints
   docsRedirect: true, // public/docs.html forwarding old docs.html#<operation> links

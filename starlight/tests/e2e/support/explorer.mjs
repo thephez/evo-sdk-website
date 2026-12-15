@@ -9,6 +9,8 @@ export async function openOperation(page, { slug, operationId }) {
   await page.goto(`${slug}/`);
   const root = explorer(page, operationId);
   await expect(root).toBeVisible();
+  // The island is interactive only after hydration (explorer README, DOM contract additions).
+  if ((await root.getAttribute('data-runnable')) !== 'no') await expect(root).toHaveAttribute('data-hydrated', 'true');
   return root;
 }
 
@@ -17,7 +19,12 @@ export async function fillInputs(root, inputs) {
   for (const input of inputs) {
     const control = root.getByTestId(`explorer-input-${input.path}`);
     await expect(control, `control explorer-input-${input.path}`).toHaveCount(1);
-    if (input.kind === 'checkbox') await control.setChecked(input.value);
+    // The real control says how it is driven (`data-kind`); fall back to the schema-derived kind.
+    const kind = await control.getAttribute('data-kind');
+    if (kind === 'boolean') await control.setChecked(input.value === true || input.value === 'true');
+    else if (kind === 'tristate' || kind === 'enum') await control.selectOption(String(input.value));
+    else if (kind) await control.fill(String(input.value));
+    else if (input.kind === 'checkbox') await control.setChecked(input.value);
     else if (input.kind === 'select') await control.selectOption(input.value);
     else await control.fill(input.value);
   }

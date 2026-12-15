@@ -66,7 +66,7 @@ export const VECTORS = [
     id: 'deriveKeyFromSeedPhrase -> first 32 seed bytes as key',
     operationId: 'walletDeriveKeyFromSeedPhrase',
     call: `(await wallet.deriveKeyFromSeedPhrase({ mnemonic: ${JSON.stringify(wallet.mnemonic)}, network: 'testnet' })).toJSON()`,
-    inputs: { 'params.mnemonic': wallet.mnemonic },
+    inputs: { 'params.mnemonic': wallet.mnemonic, 'params.network': 'testnet' },
     pick: ['privateKeyHex', 'publicKey', 'privateKeyWif', 'address'],
     expected: {
       privateKeyHex: derivation.seedPhrase.privateKeyHex,
@@ -79,7 +79,7 @@ export const VECTORS = [
     id: "deriveKeyFromSeedWithPath m/44'/1'/0'/0/0",
     operationId: 'walletDeriveKeyFromSeedWithPath',
     call: `(await wallet.deriveKeyFromSeedWithPath({ mnemonic: ${JSON.stringify(wallet.mnemonic)}, path: ${JSON.stringify(derivation.bip44FirstAddress.path)}, network: 'testnet' })).toJSON()`,
-    inputs: { 'params.mnemonic': wallet.mnemonic, 'params.path': derivation.bip44FirstAddress.path },
+    inputs: { 'params.mnemonic': wallet.mnemonic, 'params.path': derivation.bip44FirstAddress.path, 'params.network': 'testnet' },
     pick: ['privateKeyWif', 'address'],
     expected: { privateKeyWif: derivation.bip44FirstAddress.privateKeyWif, address: derivation.bip44FirstAddress.address },
   },
