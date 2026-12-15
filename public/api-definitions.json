@@ -1396,14 +1396,14 @@
               "name": "startIndexValues",
               "type": "json",
               "label": "Start Index Values",
-              "placeholder": "[\"dash\",\"alice\"]",
-              "help": "Optional lower bound for range queries."
+              "placeholder": "[\"dash\"]",
+              "help": "Optional JSON array of values for the leading index properties, e.g. [\"dash\"] lists DPNS labels under the dash parent domain. Without end values it must have fewer entries than the index has properties."
             },
             {
               "name": "endIndexValues",
               "type": "json",
               "label": "End Index Values",
-              "help": "Optional upper bound for range queries."
+              "help": "Optional JSON array of values for the trailing index properties."
             },
             {
               "name": "startAtValue",

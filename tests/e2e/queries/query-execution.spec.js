@@ -1324,6 +1324,24 @@ test.describe('Evo SDK Query Execution Tests', () => {
         }
       });
     });
+
+    // Second getContestedResources fixture: start index values bound the
+    // query to one parent domain, so the result lists labels, not "dash".
+    test('getContestedResources honours start index values', async () => {
+      await evoSdkPage.setupQuery('voting', 'getContestedResources');
+      await evoSdkPage.disableProofInfo();
+      expect(await parameterInjector.injectParameters('voting', 'getContestedResources', 'testnet', 1)).toBe(true);
+
+      const result = await evoSdkPage.executeQueryAndGetResult();
+      validateBasicQueryResult(result);
+      validateResultWithoutProof(result);
+      const labels = JSON.parse(result.result);
+      expect(Array.isArray(labels)).toBe(true);
+      expect(labels.length).toBeGreaterThan(0);
+      expect(labels.length).toBeLessThanOrEqual(5);
+      expect(labels).not.toContain('dash');
+      for (const label of labels) expect(typeof label).toBe('string');
+    });
   });
 
   test.describe('Group Queries', () => {

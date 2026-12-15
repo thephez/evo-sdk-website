@@ -14,6 +14,7 @@ import {
   WALLET_CATEGORY_DEFINITIONS,
 } from '../../public/src/definitions-data.js';
 import { SDK_OPERATION_INDEX } from '../../public/src/generated/sdk-operation-index.js';
+import { queryOperations } from '../../public/src/queries/registry.js';
 import { utilityOperations } from '../../public/src/utility-operations.js';
 
 vi.mock('../../public/src/sdk-types.js', () => import('@dashevo/evo-sdk'));
@@ -74,9 +75,14 @@ describe('Derived query sets', () => {
   });
 
   it('only offers queries that callEvo() can dispatch', () => {
-    const undispatched = [...SUPPORTED_QUERIES].filter(key => !Object.hasOwn(utilityOperations, key)
+    const undispatched = [...SUPPORTED_QUERIES].filter(key => !Object.hasOwn(queryOperations, key)
+      && !Object.hasOwn(utilityOperations, key)
       && !operationsSource.includes(`case '${key}':`));
     expect(undispatched).toEqual([]);
+  });
+
+  it('registers only supported queries in the query registry', () => {
+    expect(Object.keys(queryOperations).filter(key => !SUPPORTED_QUERIES.has(key))).toEqual([]);
   });
 
   it('shows the proof toggle only where the type allows proofs', () => {
@@ -102,15 +108,17 @@ describe('SDK facade surface coverage', () => {
   const referenced = new Set(catalog.operations.map(operation => operation.sdkMethod));
   const source = readSourceTree(new URL('../../public/src/', import.meta.url));
   // A proof variant counts as wired only when an enabled operation for its base
-  // method offers the proof toggle and the site calls the variant by its fully
-  // qualified facade path (so `group.infoWithProof` cannot stand in for
-  // `contractGroups.infoWithProof`).
+  // method offers the proof toggle and the site calls the variant: either by
+  // its fully qualified facade path (so `group.infoWithProof` cannot stand in
+  // for `contractGroups.infoWithProof`), or through the query registry, whose
+  // executor calls the indexed proof method whenever the toggle is on.
   const isProofVariantOfExposed = ({ namespace, method }) => {
     if (!method.endsWith('WithProof')) return false;
     const base = `${namespace}.${method.slice(0, -'WithProof'.length)}`;
-    return catalog.operations.some(operation => operation.sdkMethod === base
-      && !operation.disabled && PROOF_CAPABLE.has(operation.key))
-      && source.includes(`.${namespace}.${method}(`);
+    const exposed = catalog.operations.filter(operation => operation.sdkMethod === base
+      && !operation.disabled && PROOF_CAPABLE.has(operation.key));
+    return exposed.length > 0 && (source.includes(`.${namespace}.${method}(`)
+      || exposed.every(operation => Object.hasOwn(queryOperations, operation.key)));
   };
 
   it('enumerates the installed SDK facades, including nested facades', () => {

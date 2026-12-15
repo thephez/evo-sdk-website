@@ -608,6 +608,16 @@ const testData = {
             indexName: "parentNameAndLabel",
             limit: 10,
             orderAscending: true
+          },
+          // Bounded by the parent domain: lists contested labels under "dash"
+          // (unbounded, the same index lists only the parent value "dash").
+          {
+            documentTypeName: "domain",
+            dataContractId: "GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec",
+            indexName: "parentNameAndLabel",
+            startIndexValues: ["dash"],
+            limit: 5,
+            orderAscending: true
           }
         ]
       },

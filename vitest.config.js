@@ -37,6 +37,7 @@ export default defineConfig({
         'public/src/transitions/registry.js',
         'public/src/transitions/token-operations.js',
         'public/src/utility-operations.js',
+        'public/src/queries/registry.js',
       ],
     },
   },
