@@ -1,6 +1,6 @@
 import { computeAuthRequirements, updateAuthInputsVisibility } from '../auth.js';
 import { getPreviewKeyId } from '../auth-preview.js';
-import { PROOF_CAPABLE, TYPE_CONFIG, getTypeConfig } from '../definitions-data.js';
+import { TYPE_CONFIG, getTypeConfig, hasProofSupport } from '../definitions-data.js';
 import { SUPPORTED_INPUT_TYPES, normalizeType } from '../input-types.js';
 import { isSecretDefinition, markSecretControl } from '../secret-fields.js';
 import { createContestedResourceHandler, createDocumentFieldsHandler, createGenericDynamicHandler, fetchContestedResources, fetchDocumentSchema, generateTestSeed, loadExistingDocument } from './dynamic-handlers.js';
@@ -115,7 +115,7 @@ export function onOperationChange(categoryKey, operationKey) {
     elements.queryDescription.classList.remove('disabled-warning');
   }
   renderInputs(def);
-  const supportsProof = config.allowProof && PROOF_CAPABLE.has(operationKey);
+  const supportsProof = hasProofSupport(type, operationKey);
   const shouldShowNoProof = config.allowProof && !supportsProof;
   elements.proofToggle.checked = supportsProof;
   elements.proofToggleContainer.style.display = supportsProof ? 'flex' : 'none';

@@ -1,8 +1,9 @@
 import fs from 'node:fs';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   DPNS_CATEGORY_DEFINITIONS,
   getTypeConfig,
+  hasProofSupport,
   filterDefinitions,
   PENDING_OPERATIONS,
   PENDING_SDK_METHODS,
@@ -12,6 +13,10 @@ import {
   TRANSITION_AUTH_REQUIREMENTS,
   WALLET_CATEGORY_DEFINITIONS,
 } from '../../public/src/definitions-data.js';
+import { SDK_OPERATION_INDEX } from '../../public/src/generated/sdk-operation-index.js';
+import { utilityOperations } from '../../public/src/utility-operations.js';
+
+vi.mock('../../public/src/sdk-types.js', () => import('@dashevo/evo-sdk'));
 
 const catalog = JSON.parse(
   fs.readFileSync(new URL('../../public/sdk-operation-catalog.json', import.meta.url), 'utf8'),
@@ -52,6 +57,34 @@ describe('SDK operation UI coverage', () => {
         expect(reason.trim().length).toBeGreaterThan(10);
       }
     }
+  });
+});
+
+describe('Derived query sets', () => {
+  const operationsSource = fs.readFileSync(new URL('../../public/src/operations.js', import.meta.url), 'utf8');
+
+  it('ships an operation index that matches the committed catalog', () => {
+    const expected = catalog.operations.map(({ key, group, category, sdkMethod }) => {
+      const namespace = sdkMethod.slice(0, sdkMethod.lastIndexOf('.'));
+      const proofMethod = `${sdkMethod}WithProof`;
+      const declared = catalog.surface[namespace]?.methods.includes(proofMethod.slice(namespace.length + 1));
+      return { key, group, category, sdkMethod, proofMethod: declared ? proofMethod : null };
+    });
+    expect(SDK_OPERATION_INDEX).toEqual(expected);
+  });
+
+  it('only offers queries that callEvo() can dispatch', () => {
+    const undispatched = [...SUPPORTED_QUERIES].filter(key => !Object.hasOwn(utilityOperations, key)
+      && !operationsSource.includes(`case '${key}':`));
+    expect(undispatched).toEqual([]);
+  });
+
+  it('shows the proof toggle only where the type allows proofs', () => {
+    expect(hasProofSupport('queries', 'getIdentity')).toBe(true);
+    expect(hasProofSupport('queries', 'getIdentityUnproved')).toBe(false);
+    expect(hasProofSupport('dpns', 'getDpnsUsername')).toBe(true);
+    expect(hasProofSupport('wallet', 'walletGenerateMnemonic')).toBe(false);
+    expect(hasProofSupport('transitions', 'getIdentity')).toBe(false);
   });
 });
 

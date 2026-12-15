@@ -9,7 +9,7 @@ import {
   SUPPORTED_QUERIES,
   SUPPORTED_TRANSITIONS,
   WALLET_CATEGORY_DEFINITIONS,
-  getTypeConfig,
+  hasProofSupport,
 } from '../../public/src/definitions-data.js';
 import { transitionOperations } from '../../public/src/transitions/registry.js';
 
@@ -211,8 +211,6 @@ describe('golden: dpnsRegister code preview', () => {
 
 describe('golden: operation support and proof sets', () => {
   const operationKeys = categories => Object.values(categories).flatMap(category => Object.keys(category.operations || {}));
-  // The form shows the proof toggle exactly when this holds (form/render.js).
-  const proofToggleShown = (type, key) => Boolean(getTypeConfig(type)?.allowProof && PROOF_CAPABLE.has(key));
   const sorted = values => [...values].sort();
 
   it('keeps SUPPORTED_QUERIES', () => {
@@ -231,7 +229,7 @@ describe('golden: operation support and proof sets', () => {
       transitions: sorted(SUPPORTED_TRANSITIONS),
     };
     const decisions = Object.fromEntries(Object.entries(shown).map(([type, keys]) => [
-      type, Object.fromEntries(keys.map(key => [key, proofToggleShown(type, key)])),
+      type, Object.fromEntries(keys.map(key => [key, hasProofSupport(type, key)])),
     ]));
     expect(decisions).toMatchSnapshot();
   });

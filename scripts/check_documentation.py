@@ -15,6 +15,10 @@ import hashlib
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PUBLIC_DIR = REPO_ROOT / 'public'
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from generate_docs import OPERATION_INDEX_FILE, render_operation_index_module  # noqa: E402
+
 
 def main():
     api_file = PUBLIC_DIR / 'api-definitions.json'
@@ -75,6 +79,11 @@ def main():
                 else:
                     if catalog != metadata:
                         errors.append('ERROR: SDK operation catalog differs from installed declarations; run yarn generate')
+
+                if not OPERATION_INDEX_FILE.exists():
+                    errors.append(f'ERROR: Missing {OPERATION_INDEX_FILE.name}; run yarn generate')
+                elif OPERATION_INDEX_FILE.read_text(encoding='utf-8') != render_operation_index_module(metadata):
+                    errors.append(f'ERROR: {OPERATION_INDEX_FILE.name} differs from installed declarations; run yarn generate')
 
                 expected_operations = len(metadata.get('operations', []))
                 expected_methods = len(metadata.get('methods', {}))
