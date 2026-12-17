@@ -29,7 +29,7 @@ describe('generated state transition examples', () => {
 
   it('publishes the typed examples for the restored and nested transition methods', () => {
     for (const reference of [docs, aiReference]) {
-      expect(reference).toContain('sdk.dpns.registerName({ label, identity, identityKey, signer })');
+      expect(reference).toContain('sdk.dpns.registerName({ label, identity, identityKey, signer, contestFund: maxContestFund })');
       expect(reference).toContain('sdk.voting.masternodeVote({ masternodeProTxHash, votePoll, voteChoice, votingKey, signer })');
       expect(reference).toContain('sdk.decisionProposals.multipleChoice.vote({');
       expect(reference).toContain('Document.fromBase64(documentSnapshot, contract, documentTypeName, sdk.version())');

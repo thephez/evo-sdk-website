@@ -7,7 +7,12 @@ for (const category of Object.values(definitions.transitions || {})) {
   for (const [key, definition] of Object.entries(category.transitions || {})) byKey.set(key, definition);
 }
 
-const examples = {};
+// renderCode: the form's code preview rendered with placeholder values, used
+// as the docs example for transitions without an sdk_example.
+// sdkExamples: sdk_example strings derived from call descriptions
+// (transitions/call-description.js); they replace a hand-written sdk_example.
+const renderCode = {};
+const sdkExamples = {};
 for (const [key, operation] of Object.entries(transitionOperations)) {
   const definition = byKey.get(key);
   if (!definition) continue;
@@ -16,7 +21,8 @@ for (const [key, operation] of Object.entries(transitionOperations)) {
   values.buyerId = '<buyerId>';
   values.keyId = 0;
   values.privateKeyWif = '<privateKeyWif>';
-  examples[key] = operation.renderCode(values);
+  renderCode[key] = operation.renderCode(values);
+  if (operation.sdkExample) sdkExamples[key] = operation.sdkExample;
 }
 
-process.stdout.write(JSON.stringify(examples));
+process.stdout.write(JSON.stringify({ renderCode, sdkExamples }));

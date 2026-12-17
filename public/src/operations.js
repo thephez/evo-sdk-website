@@ -2,6 +2,7 @@ import { MAX_KEY_ID } from './auth-preview.js';
 import { namedArgs } from './form/collect.js';
 import { getSelectedNetwork, wallet } from './sdk-client.js';
 import { VotePoll } from './sdk-types.js';
+import { executeQueryOperation } from './queries/registry.js';
 import { executeTransitionOperation } from './transitions/registry.js';
 import { executeUtilityOperation } from './utility-operations.js';
 
@@ -14,6 +15,9 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
 
   const utility = await executeUtilityOperation(itemKey, n, c);
   if (utility.handled) return utility.result;
+
+  const query = await executeQueryOperation(itemKey, n, c, useProof);
+  if (query.handled) return query.result;
 
   const toStringArray = (value) => {
     if (!Array.isArray(value)) return [];
@@ -581,18 +585,7 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
     }
 
     // Contested resources & voting
-    case 'getContestedResources': {
-      const contractId = n.dataContractId || n.contractId;
-      const payload = {
-        dataContractId: contractId,
-        documentTypeName: n.documentTypeName,
-        indexName: n.indexName,
-        startAtValue: n.startAtValue ?? undefined,
-        limit: n.limit ?? undefined,
-        orderAscending: n.orderAscending ?? undefined,
-      };
-      return useProof ? c.group.contestedResourcesWithProof(payload) : c.group.contestedResources(payload);
-    }
+    // getContestedResources runs from the query registry (queries/registry.js).
     case 'getContestedResourceVotersForIdentity': {
       const contractId = n.dataContractId || n.contractId;
       const payload = {

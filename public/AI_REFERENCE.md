@@ -3043,6 +3043,25 @@ Example:
 const result = await sdk.decisionProposals.pollState('EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW');
 ```
 
+**Get Decision Proposal Poll ID** - `decisionProposals.pollId`
+*Get the ID of a yes/no decision proposal's poll, as Get Vote Polls by End Date lists it.*
+
+Signature: `pollId(proposalId: wasm.IdentifierLike): Promise<wasm.Identifier>`
+
+Parameters:
+- `proposalId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.Identifier>`
+  - Type declarations: [`wasm.Identifier`](TYPE_REFERENCE.md#type-identifier)
+
+Example:
+```javascript
+const result = await sdk.decisionProposals.pollId('EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW');
+```
+
 **Get Masternode Decision Proposal Vote** - `decisionProposals.masternodeVote`
 *Fetch a masternode's vote on a yes/no decision proposal (empty if it has not voted).*
 
@@ -4289,7 +4308,8 @@ Returns:
 
 Example:
 ```javascript
-const result = await sdk.dpns.registerName({ label, identity, identityKey, signer });
+const maxContestFund = typeof contestFund === 'undefined' || contestFund === null || contestFund === '' ? undefined : BigInt(contestFund);
+await sdk.dpns.registerName({ label, identity, identityKey, signer, contestFund: maxContestFund });
 ```
 
 **Document Erase** - `documents.erase`

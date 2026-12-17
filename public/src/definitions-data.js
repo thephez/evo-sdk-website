@@ -1,60 +1,29 @@
 import { normalizeType, SUPPORTED_INPUT_TYPES } from './input-types.js';
+import { SDK_OPERATION_INDEX } from './generated/sdk-operation-index.js';
 
-export const SUPPORTED_QUERIES = new Set([
-  // Identity
-  'getIdentity', 'getIdentityUnproved', 'getIdentityKeys', 'getIdentitiesContractKeys',
-  'getIdentityNonce', 'getIdentityContractNonce', 'getIdentityBalance', 'getIdentitiesBalances',
-  'getIdentityBalanceAndRevision', 'getIdentityByPublicKeyHash', 'getIdentityByNonUniquePublicKeyHash',
-  'getIdentityTokenBalances', 'getIdentitiesTokenBalances', 'getIdentityTokenInfos', 'getIdentitiesTokenInfos',
-  // Data Contracts
-  'getDataContract', 'getDataContractHistory', 'getDataContracts',
-  // Documents
-  'getDocuments', 'getDocument', 'getDocumentCount', 'getDocumentSum', 'getDocumentAverage', 'getDocumentHistory',
-  // Epoch
-  'getEpochsInfo', 'getCurrentEpoch', 'getFinalizedEpochInfos', 'getEvonodesProposedEpochBlocksByIds', 'getEvonodesProposedEpochBlocksByRange',
-  // Voting & Contested Resources
-  'getContestedResources', 'getContestedResourceVotersForIdentity', 'getContestedResourceVoteState',
-  'getContestedResourceIdentityVotes', 'getVotePollsByEndDate',
-  // Protocol
-  'getProtocolVersionUpgradeState', 'getProtocolVersionUpgradeVoteStatus',
-  // Tokens
-  'getTokenStatuses', 'getTokenDirectPurchasePrices', 'getTokenContractInfo', 'getTokenPerpetualDistributionLastClaim',
-  'getTokenTotalSupply', 'getTokenBalancesForIdentity', 'getTokenPriceByContract',
-  // Shielded
-  'getShieldedPoolState', 'getShieldedEncryptedNotes', 'getShieldedAnchors', 'getShieldedMostRecentAnchor', 'getShieldedNullifiers',
-  // Groups
-  'getGroupInfo', 'getGroupInfos', 'getGroupMembers', 'getGroupActions', 'getGroupActionSigners',
-  'getIdentityGroups', 'getGroupsDataContracts',
-  // System
-  'getStatus', 'getCurrentQuorumsInfo', 'getPrefundedSpecializedBalance', 'getTotalCreditsInPlatform', 'getPathElements',
-  'waitForStateTransitionResult',
-  // Platform Addresses
-  'getPlatformAddress', 'getPlatformAddresses',
-  // Identity, data contract, document, DPNS and voting reads (SDK coverage)
-  'getIdentityKeysRemainingBudgets', 'getDataContractsByRange', 'getDataContractsLatestVersions',
-  'getDocumentsRanked', 'getDocumentsHaving', 'getDocumentsChained', 'getDocumentsComposite',
-  'getYesNoVotePollState', 'getMasternodeYesNoVote',
-  // Contract Groups
-  'getContractGroupInfo', 'getContractGroupMembers', 'getContractGroupsForContract',
-  // Contract Moderation
-  'getContractModerationStatus', 'getContractModerationEntries', 'getContractDocumentRemovals',
-  'getContractTeamActions', 'getContractTeamActionSigners', 'getContractModerationActionCounts', 'getContractFeePots',
-  // Decision Proposals
-  'getDecisionProposal', 'getDecisionProposalsByEndDate', 'getDecisionProposalsByOwner', 'getDecisionProposals',
-  'getDecisionProposalPollState', 'getDecisionProposalMasternodeVote',
-  'getMultipleChoiceProposal', 'getMultipleChoiceProposalsByOwner', 'getMultipleChoiceProposals',
-  'getMultipleChoiceProposalVotePoll', 'getMultipleChoiceProposalVoteState', 'getMultipleChoiceProposalKeptChoice',
-  'getMultipleChoiceProposalMasternodeVote',
-  // Moderation Charters
-  'getModerationSeatedCharter', 'getModerationSubmittedCharter', 'getModerationTeam', 'getModerationSubmittedCharters',
-  'getModerationJoinRequests', 'getModerationPendingResignationRequests',
-  // Private Documents
-  'getPrivateDocumentEntries',
-  // SDK utilities (no broadcast)
-  'calculateTokenId', 'getDocumentContestFundToJoin',
-  'encryptDocumentProperty', 'decryptDocumentProperty', 'getEncryptedPropertyEnvelope',
-  'sealPrivateContactRequest', 'scanPrivateContactRequests',
-]);
+// Every declaration-backed SDK operation must either be exposed by the main
+// operation UI or be listed here with the reason it is not yet supported. The
+// catalog coverage test keeps this list intentional when the SDK adds methods.
+export const PENDING_OPERATIONS = {
+  queries: {},
+  transitions: {},
+};
+
+// Query categories the UI renders from its own definitions
+// (DPNS_CATEGORY_DEFINITIONS and WALLET_CATEGORY_DEFINITIONS below) instead of
+// the generic api-definitions.json query list.
+const UI_OWNED_QUERY_CATEGORIES = new Set(['dpns', 'wallet']);
+
+// Every documented query the SDK declares, derived from the generated operation
+// index (the browser's slice of sdk-operation-catalog.json), minus the
+// UI-owned categories above and any query parked in PENDING_OPERATIONS.
+// Adding a query to api-definitions.json and running `yarn generate` exposes
+// it; callEvo() must handle it (tests/unit/definitions-data.test.js checks).
+export const SUPPORTED_QUERIES = new Set(SDK_OPERATION_INDEX
+  .filter(operation => operation.group === 'queries'
+    && !UI_OWNED_QUERY_CATEGORIES.has(operation.category)
+    && !Object.hasOwn(PENDING_OPERATIONS.queries, operation.key))
+  .map(operation => operation.key));
 
 // Queries whose SDK methods only initialize wasm and compute locally: the
 // executor hands them a client without opening a platform connection.
@@ -78,13 +47,6 @@ export const SUPPORTED_TRANSITIONS = new Set([
   'dpnsDeleteName', 'dpnsTombstoneName', 'dpnsUsername', 'identityUpdateKeyLimits', 'tokenConfigUpdate',
 ]);
 
-// Every declaration-backed SDK operation must either be exposed by the main
-// operation UI or be listed here with the reason it is not yet supported. The
-// catalog coverage test keeps this list intentional when the SDK adds methods.
-export const PENDING_OPERATIONS = {
-  queries: {},
-  transitions: {},
-};
 
 // SDK facade methods (from the catalog's declaration-derived `surface`) that
 // no catalog operation references yet. Proof variants (`fooWithProof`) count as
@@ -107,7 +69,6 @@ export const PENDING_SDK_METHODS = {
   // decisionProposals
   'decisionProposals.build': DOCUMENT_BUILDER_REASON,
   'decisionProposals.buildEdit': DOCUMENT_BUILDER_REASON,
-  'decisionProposals.pollId': NOT_YET_TRIAGED,
   // decisionProposals.multipleChoice
   'decisionProposals.multipleChoice.build': DOCUMENT_BUILDER_REASON,
   'decisionProposals.multipleChoice.buildChoice': DOCUMENT_BUILDER_REASON,
@@ -432,48 +393,20 @@ export const WALLET_CATEGORY_DEFINITIONS = {
   },
 };
 
-export const PROOF_CAPABLE = new Set([
-  // Identity
-  'getIdentity', 'getIdentityKeys', 'getIdentitiesContractKeys', 'getIdentityNonce', 'getIdentityContractNonce',
-  'getIdentityBalance', 'getIdentitiesBalances', 'getIdentityBalanceAndRevision', 'getIdentityByPublicKeyHash',
-  'getIdentityByNonUniquePublicKeyHash', 'getIdentityTokenBalances', 'getIdentitiesTokenBalances', 'getIdentityTokenInfos',
-  'getIdentitiesTokenInfos',
-  // Data Contracts & Documents
-  'getDataContract', 'getDataContractHistory', 'getDataContracts', 'getDocuments', 'getDocument',
-  'getDocumentCount', 'getDocumentSum', 'getDocumentAverage', 'getDocumentHistory',
-  // DPNS
-  'getDpnsUsername', 'getDpnsUsernames', 'getDpnsUsernameByName',
-  // Epoch
-  'getEpochsInfo', 'getCurrentEpoch', 'getFinalizedEpochInfos', 'getEvonodesProposedEpochBlocksByIds',
-  'getEvonodesProposedEpochBlocksByRange',
-  // Voting & Contested Resources
-  'getContestedResources', 'getContestedResourceVotersForIdentity', 'getContestedResourceVoteState',
-  'getContestedResourceIdentityVotes', 'getVotePollsByEndDate',
-  // Protocol
-  'getProtocolVersionUpgradeState', 'getProtocolVersionUpgradeVoteStatus',
-  // Tokens
-  'getTokenStatuses', 'getTokenDirectPurchasePrices', 'getTokenContractInfo',
-  'getTokenPerpetualDistributionLastClaim', 'getTokenTotalSupply', 'getIdentitiesTokenInfos', 'getIdentityTokenInfos',
-  'getIdentitiesTokenBalances', 'getIdentityTokenBalances', 'getTokenBalancesForIdentity',
-  // Shielded
-  'getShieldedPoolState', 'getShieldedEncryptedNotes', 'getShieldedAnchors', 'getShieldedMostRecentAnchor', 'getShieldedNullifiers',
-  // Groups
-  'getGroupInfo', 'getGroupInfos', 'getGroupMembers', 'getGroupActions', 'getGroupActionSigners',
-  'getIdentityGroups', 'getGroupsDataContracts',
-  // Platform Addresses
-  'getPlatformAddress', 'getPlatformAddresses',
-  // System
-  'getPrefundedSpecializedBalance', 'getTotalCreditsInPlatform', 'getPathElements',
-  // Identity, data contract, document and voting reads (SDK coverage)
-  'getIdentityKeysRemainingBudgets', 'getDataContractsByRange', 'getDataContractsLatestVersions',
-  'getDocumentsRanked', 'getDocumentsHaving', 'getDocumentsChained', 'getDocumentsComposite',
-  'getYesNoVotePollState', 'getMasternodeYesNoVote',
-  // Contract Groups
-  'getContractGroupInfo', 'getContractGroupMembers', 'getContractGroupsForContract',
-  // Contract Moderation
-  'getContractModerationStatus', 'getContractModerationEntries', 'getContractDocumentRemovals',
-  'getContractTeamActions', 'getContractTeamActionSigners', 'getContractModerationActionCounts', 'getContractFeePots',
-]);
+// Queries whose SDK method has a declared `*WithProof` sibling, derived from
+// the generated operation index. The form offers the proof toggle for exactly
+// these (see hasProofSupport); callEvo() must call the sibling when the toggle
+// is on (tests/unit/definitions-data.test.js checks every one is wired).
+export const PROOF_CAPABLE = new Set(SDK_OPERATION_INDEX
+  .filter(operation => operation.group === 'queries' && operation.proofMethod)
+  .map(operation => operation.key));
+
+// Whether the form shows (and defaults on) the proof toggle for an operation.
+// Unknown types fall back to the queries config, as the form does.
+export function hasProofSupport(type, operationKey) {
+  const config = getTypeConfig(type) || TYPE_CONFIG.queries;
+  return Boolean(config.allowProof && PROOF_CAPABLE.has(operationKey));
+}
 
 export function getTypeConfig(type) {
   return TYPE_CONFIG[type] || null;

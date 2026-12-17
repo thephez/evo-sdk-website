@@ -1396,14 +1396,14 @@
               "name": "startIndexValues",
               "type": "json",
               "label": "Start Index Values",
-              "placeholder": "[\"dash\",\"alice\"]",
-              "help": "Optional lower bound for range queries."
+              "placeholder": "[\"dash\"]",
+              "help": "Optional JSON array of values for the leading index properties, e.g. [\"dash\"] lists DPNS labels under the dash parent domain. Without end values it must have fewer entries than the index has properties."
             },
             {
               "name": "endIndexValues",
               "type": "json",
               "label": "End Index Values",
-              "help": "Optional upper bound for range queries."
+              "help": "Optional JSON array of values for the trailing index properties."
             },
             {
               "name": "startAtValue",
@@ -3645,6 +3645,20 @@
           ],
           "sdk_method": "decisionProposals.pollState"
         },
+        "getDecisionProposalPollId": {
+          "label": "Get Decision Proposal Poll ID",
+          "description": "Get the ID of a yes/no decision proposal's poll, as Get Vote Polls by End Date lists it.",
+          "inputs": [
+            {
+              "name": "proposalId",
+              "type": "text",
+              "label": "Proposal ID",
+              "required": true,
+              "placeholder": "EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW"
+            }
+          ],
+          "sdk_method": "decisionProposals.pollId"
+        },
         "getDecisionProposalMasternodeVote": {
           "label": "Get Masternode Decision Proposal Vote",
           "description": "Fetch a masternode's vote on a yes/no decision proposal (empty if it has not voted).",
@@ -4560,8 +4574,7 @@
               "help": "Leave blank to let the SDK read the amount needed to join the contest."
             }
           ],
-          "sdk_method": "dpns.registerName",
-          "sdk_example": "await sdk.dpns.registerName({ label, identity, identityKey, signer });"
+          "sdk_method": "dpns.registerName"
         },
         "documentErase": {
           "label": "Document Erase",

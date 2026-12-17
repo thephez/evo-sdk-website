@@ -180,6 +180,36 @@ test('rejects unknown option keys in curated SDK examples', () => {
   assert.throws(() => extractTypes(fx), /sdk_example uses unknown SDK property missing/);
 });
 
+// Call-description examples (public/src/transitions/call-description.js) are
+// passed in as sdkExamples and validated like hand-written transition examples.
+function transitionFixture(item = {}) {
+  const fx = fixture({
+    parameters: 'options: wasm.SampleOptions',
+    declarations: 'export interface SampleOptions { value: string; }',
+  });
+  fs.writeFileSync(fx.apiFile, JSON.stringify({
+    queries: {}, transitions: { example: { transitions: { operation: { sdk_method: 'example.sample', ...item } } } },
+  }));
+  return fx;
+}
+
+test('validates derived transition sdk_examples', () => {
+  const fx = transitionFixture();
+  assert.doesNotThrow(() => extractTypes({ ...fx, sdkExamples: { operation: 'await sdk.example.sample({ value });' } }));
+  assert.throws(
+    () => extractTypes({ ...fx, sdkExamples: { operation: 'await sdk.example.sample({ missing });' } }),
+    /sdk_example uses unknown SDK property missing/,
+  );
+});
+
+test('rejects a hand-written sdk_example next to a derived one', () => {
+  const fx = transitionFixture({ sdk_example: 'await sdk.example.sample({ value });' });
+  assert.throws(
+    () => extractTypes({ ...fx, sdkExamples: { operation: 'await sdk.example.sample({ value });' } }),
+    /hand-written sdk_example, but its call description derives one/,
+  );
+});
+
 test('does not count the same method on a different namespace', () => {
   const fx = fixture({
     parameters: 'options: wasm.SampleOptions',
